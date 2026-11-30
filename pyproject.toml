@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "bodystates"
 version = "0.1.0"
 description = "Body states of every football player from SkillCorner body pose: how he moves, where his chest and head point"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE.md"]
 authors = [{ name = "Matteo Vezzoli" }]
 requires-python = ">=3.9"
 dependencies = [
