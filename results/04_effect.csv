@@ -1,0 +1,4 @@
+notebook,section,measure,label,unit,t,version,tau,low,high,placebo_beyond,grid_median,grid_median_H3,grid_positive,grid_significant,placebo_p95
+04,10,metres,metres gained,m,3.0,with carrier speed,-0.026143312342250275,-1.2914772273841904,1.3100784404539036,961.0,,,,,
+04,10,metres,metres gained,m,3.0,without carrier speed,-1.137563723707417,-2.392875990520682,0.1313413950033345,,,,,,
+04,12,metres,metres gained,m,3.0,grid,,,,,0.11063301720652151,0.41390591993688164,0.691358024691358,0.037037037037037035,0.07078189300411522

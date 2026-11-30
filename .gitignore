@@ -1,0 +1,21 @@
+data/
+.venv/
+__pycache__/
+.DS_Store
+.ipynb_checkpoints/
+*.egg-info/
+.pytest_cache/
+*.part
+
+# derived from SkillCorner data (positions and bodies of the players): not redistributed,
+# rebuilt by scripts/reproduce.sh (viewer, figure 1 scenes) or by scripts/make_validation_*.py
+viewer/
+figures/fig1_viewer/
+validation/**/*.html
+validation/**/*.png
+
+# figure proposals not used in the README
+figures/proposals/
+
+# script of the figure proposals (kept locally with them)
+scripts/make_readme_figures.py

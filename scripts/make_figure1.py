@@ -1,0 +1,243 @@
+"""Figure 1 of the README: the same run for the tracking, a different body.
+
+Two duels of the study, one in which the first defender faces the play (delays) and
+one in which he turns and runs, chosen by a rule written here:
+
+* clear cases only: facing = sideways or backward with the chest towards the ball for
+  the whole first 0.4 s, turned = running turned with the back to the ball for the
+  whole first 0.4 s;
+* the defender's chest known for the whole first second;
+* the typical situation of delaying, in open play: the defender in his own half but
+  outside the penalty area, the carrier at least 25 m from goal, and the defender in
+  front of the carrier, retreating along the line that joins them (run within 30° of it);
+* among those, the pair (one facing, one turned) whose tracking is the most similar
+  in the first 0.4 s: defender speed, angle of the run to his own goal, angle of the
+  run to the line from the carrier, distance to the carrier, carrier speed towards
+  goal, distance of the defender from his goal (standardised, Euclidean distance).
+
+Top row: what the tracking sees (positions and the run, from above). Bottom row: the
+same instant in the 3D viewer (photo mode), with the body states of the tool.
+
+Needs a Chromium-based browser (Chrome, Chromium, Edge, Brave) for the 3D images, found by itself or given
+with ``--chrome`` or the CHROME variable, and internet (the viewer loads three.js); without one it exits with code 2.
+Output: ``figures/figure1.png`` (and the two clips in ``figures/fig1_viewer/``).
+Usage: PYTHONPATH=. .venv/bin/python scripts/make_figure1.py [--t 0.2] [--cam 0,-7,2.6]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.patches import FancyArrowPatch  # noqa: E402
+
+from bodystates import from_tracking, paths, retreat, states, viewer, viz  # noqa: E402
+
+OUT = ROOT / "figures"
+VDIR = ROOT / "figures" / "fig1_viewer"
+BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge", "brave-browser",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
+
+
+def find_browser() -> str | None:
+    """A Chromium-based browser: the CHROME variable, else the first of BROWSERS found."""
+    for b in ([os.environ["CHROME"]] if os.environ.get("CHROME") else []) + BROWSERS:
+        found = shutil.which(b) or (b if Path(b).is_file() else None)
+        if found:
+            return found
+    return None
+
+
+CHROME = find_browser()
+MATCH_VARS = ["speed_post", "angle_to_goal", "angle_from_carrier", "dist_carrier", "carrier_speed_goal", "goal_dist"]
+BOX_DEPTH, BOX_HALF_WIDTH = 16.5, 20.16
+MIN_CARRIER_GOAL_M = 25.0          # the carrier outside the box (its corner is ~26 m from the goal)
+MAX_ANGLE_FROM_CARRIER = 30.0      # the defender retreats along the line from the carrier
+OWN_HALF_M = 52.5                  # the defender in his own half (distance from his goal line)
+MOVE = {"f": "runs (turned)", "l": "slides sideways", "b": "backpedals", "s": "still", "u": "unknown"}
+FACE = {"b": "towards the ball", "s": "side-on", "k": "back to the ball", "u": "unknown"}
+GAZE = {"b": "on the ball", "a": "away from the ball", "u": "unknown"}
+
+
+def candidates() -> pd.DataFrame:
+    eps = pd.concat([retreat.episodes(m) for m in paths.POSE_MATCHES], ignore_index=True)
+    eps = eps[eps.group != "unknown"].copy()
+    feats = pd.concat([from_tracking.features(m, eps[eps.match_id == m]) for m in paths.POSE_MATCHES], ignore_index=True)
+    eps = eps.merge(feats, on="key")
+    side_back = eps.share_sideways + eps.share_backward
+    eps = eps[((eps.group == "facing") & (side_back >= 1)) | ((eps.group == "turned") & (side_back <= 0))].copy()
+    cov = []
+    for m in paths.POSE_MATCHES:
+        st = states.body_states(m)[["player_id", "frame", "facing"]].set_index(["player_id", "frame"]).facing.astype(str)
+        for r in eps[eps.match_id == m].itertuples():
+            first_s = st.reindex(pd.MultiIndex.from_arrays([np.full(26, r.defender_id), np.arange(r.start, r.start + 26)]))
+            first_04 = first_s.iloc[:11]
+            cov.append((r.key, float((first_s.notna() & (first_s != "unknown")).mean()),
+                        float((first_04 == "ball").mean()), float((first_04 == "back").mean())))
+    eps = eps.merge(pd.DataFrame(cov, columns=["key", "coverage", "chest_ball", "chest_back"]), on="key")
+    clear_chest = ((eps.group == "facing") & (eps.chest_ball >= 1)) | ((eps.group == "turned") & (eps.chest_back >= 1))
+    eps = eps[clear_chest]
+    in_box = (eps.goal_dist <= BOX_DEPTH) & (eps.abs_y <= BOX_HALF_WIDTH)
+    open_play = ~in_box & (eps.goal_dist <= OWN_HALF_M) & (eps.c_dist_to_goal_m >= MIN_CARRIER_GOAL_M)
+    in_front = eps.angle_from_carrier <= MAX_ANGLE_FROM_CARRIER
+    return eps[(eps.coverage >= 1.0) & open_play & in_front]
+
+
+def best_pair(c: pd.DataFrame) -> tuple[pd.Series, pd.Series, float]:
+    z = (c[MATCH_VARS] - c[MATCH_VARS].mean()) / c[MATCH_VARS].std()
+    F, T = z[c.group == "facing"], z[c.group == "turned"]
+    D = np.sqrt(((F.to_numpy()[:, None, :] - T.to_numpy()[None, :, :]) ** 2).sum(axis=2))
+    i, j = np.unravel_index(np.argmin(D), D.shape)
+    return c.loc[F.index[i]], c.loc[T.index[j]], float(D[i, j])
+
+
+def spec(r: pd.Series, cid: str) -> dict:
+    story = {"group": r.group, "defender": int(r.defender_id), "carrier": int(r.carrier_id), "mate": None, "doubler": None,
+             "events": [], "note": ""}
+    return {"id": cid, "title": f"{r.group}: {r.defender}", "section": "chapters", "kind": r.group,
+            "start": int(r.start) - 25, "end": int(r.start) + 50, "t0": int(r.start), "defending_team": int(r.team_id), "story": story}
+
+
+def shoot(k: int, t: float, cam: str, out: Path) -> None:
+    url = f"file://{VDIR / 'index.html'}#c={k}&t={t}&shot&cam={cam}"
+    subprocess.run([CHROME, "--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--allow-file-access-from-files",
+                    "--window-size=900,640", "--force-device-scale-factor=2", "--hide-scrollbars", "--virtual-time-budget=15000",
+                    f"--screenshot={out}", url], check=True, capture_output=True)
+
+
+def ball_camera(clip: dict, r: pd.Series, i: int, dist: float = 6.0, height: float = 2.1) -> str:
+    """Camera offset from the first defender towards the ball: the defender as the carrier sees him."""
+    me = next(p for p in clip["players"] if p["pid"] == int(r.defender_id))
+    u = np.array(clip["ball"][i][:2]) - np.array(me["pos"][i])
+    u = u / np.hypot(*u)
+    return f"{dist * u[0]:.2f},{dist * u[1]:.2f},{height}"
+
+
+def tracking_panel(ax, clip: dict, r: pd.Series, i: int, half: float) -> bool:
+    """Positions from above, the defended goal to the right; mirrored (y → −y) when needed so that the carrier is
+    always above the defender (the pitch is symmetric). Returns whether it was mirrored."""
+    P = {p["pid"]: p for p in clip["players"]}
+    me, car = P[int(r.defender_id)], P[int(r.carrier_id)]
+    flip = car["pos"][i][1] < me["pos"][i][1]
+    xy = lambda q: (q[0], -q[1] if flip else q[1])  # noqa: E731
+    x0, y0 = xy(me["pos"][i])
+    L, W = clip["pitch"]
+    viz.draw_pitch(ax, L, W)
+    for p in clip["players"]:
+        if p["pos"][i] is None or p["pid"] in (me["pid"], car["pid"]):
+            continue
+        ax.scatter(*xy(p["pos"][i]), s=46, color=viz.ORANGE if p["team"] == "def" else viz.BLUE, alpha=0.35, lw=0, zorder=2)
+    cxy = xy(car["pos"][i])
+    ax.scatter(*cxy, s=120, color=viz.BLUE, edgecolors="white", lw=1.2, zorder=4)
+    ax.text(cxy[0], cxy[1] + 1.6, "carrier", ha="center", va="bottom", fontsize=8.5, color=viz.BLUE)
+    b = clip["ball"][i]
+    if b:
+        ax.scatter(*xy(b), s=28, color="white", edgecolors=viz.INK, lw=0.9, zorder=5)
+    # the run over the first 0.4 s, as the tracking sees it
+    t0 = clip["t0"]
+    trail = np.array([xy(q) for q in me["pos"][t0:t0 + 11] if q is not None])
+    ax.plot(trail[:, 0], trail[:, 1], color=viz.INK, lw=1.2, zorder=3)
+    v = (trail[-1] - trail[0]) / 0.4
+    ax.add_patch(FancyArrowPatch((x0, y0), (x0 + 0.9 * v[0], y0 + 0.9 * v[1]), arrowstyle="-|>", mutation_scale=14,
+                                 color=viz.INK, lw=1.8, zorder=5))
+    ax.scatter(x0, y0, s=150, color=viz.ORANGE, edgecolors="white", lw=1.4, zorder=6)
+    ax.text(x0, y0 - 1.8, "first defender", ha="center", va="top", fontsize=8.5, color=viz.INK)
+    cx, cy = (x0 + cxy[0]) / 2, (y0 + cxy[1]) / 2      # the defender and the carrier in the middle
+    ax.set_xlim(cx - half * 1.35, cx + half * 1.35)
+    ax.set_ylim(cy - half, cy + half)
+    ax.text(0.98, 0.04, f"runs at {np.hypot(*v):.1f} m/s,\n{abs(np.degrees(np.arctan2(v[1], v[0]))):.0f}° from the line to his goal →",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=8.5, color=viz.INK,
+            bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=viz.LINE, lw=0.6))
+    return flip
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--t", type=float, default=0.2, help="instant shown, in seconds from the start of the duel")
+    ap.add_argument("--cam", default="ball", help="'ball' (from the ball towards the defender) or an offset x,y,z in metres")
+    ap.add_argument("--chrome", default=CHROME, help="path of a Chromium-based browser (default: found by itself)")
+    args = ap.parse_args()
+    if not args.chrome:
+        print("figure 1 skipped: no Chromium-based browser found (install Chrome or Chromium, or pass --chrome PATH)")
+        sys.exit(2)
+    globals()["CHROME"] = args.chrome
+    c = candidates()
+    f, t, dist = best_pair(c)
+    print(f"{(c.group == 'facing').sum()} facing and {(c.group == 'turned').sum()} turned candidates; distance {dist:.2f}")
+    for r in (f, t):
+        print(r.key, r.group, r.defender, r.role, {k: round(float(r[k]), 1) for k in MATCH_VARS})
+    clips = []
+    for m in paths.POSE_MATCHES:
+        sp = [spec(r, f"fig1-{r.group}") for r in (f, t) if r.match_id == m]
+        clips += viewer.build_clips(m, sp)
+    clips.sort(key=lambda x: 0 if x["id"].endswith("facing") else 1)
+    viewer.write(clips, VDIR, title="Figure 1")
+    OUT.mkdir(parents=True, exist_ok=True)
+    imgs = []
+    for k, (r, clip) in enumerate(zip((f, t), clips), 1):
+        i = clip["t0"] + int(round(args.t * viewer.FPS))
+        png = VDIR / f"shot_{k}.png"
+        shoot(k, args.t, ball_camera(clip, r, i) if args.cam == "ball" else args.cam, png)
+        imgs.append(plt.imread(png))
+
+    def gap(clip, r, i):
+        P = {p["pid"]: p for p in clip["players"]}
+        a, b = np.array(P[int(r.defender_id)]["pos"][i]), np.array(P[int(r.carrier_id)]["pos"][i])
+        return float(np.hypot(*(a - b)))
+    half = max(gap(c, r, c["t0"] + int(round(args.t * viewer.FPS))) for c, r in zip(clips, (f, t))) / 2 + 5   # same scale in both
+
+    viz.style()
+    fig = plt.figure(figsize=(11, 9.4), layout="constrained")
+    top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.12], hspace=0.04)
+    top.suptitle("What the tracking sees: almost the same run", x=0.0, ha="left", fontsize=12.5, fontweight="bold", color=viz.INK)
+    bottom.suptitle("What the body shows (pose): two different choices, seen from the ball", x=0.0, ha="left", fontsize=12.5,
+                    fontweight="bold", color=viz.INK)
+    axt, axb = top.subplots(1, 2), bottom.subplots(1, 2)
+    mirrored = []
+    for col, (r, clip, img) in enumerate(zip((f, t), clips, imgs)):
+        i = clip["t0"] + int(round(args.t * viewer.FPS))
+        me = next(p for p in clip["players"] if p["pid"] == int(r.defender_id))
+        if tracking_panel(axt[col], clip, r, i, half):
+            mirrored.append(col)
+        axt[col].set_title(("FACING THE PLAY (delays)" if r.group == "facing" else "TURNED AND RUNNING") +
+                           f"\n{r.role}, {r.seconds:.1f} s retreating", fontsize=11, loc="left", color=viz.INK)
+        ax = axb[col]
+        h, w = img.shape[:2]
+        ax.imshow(img[int(0.14 * h):int(0.96 * h), int(0.14 * w):int(0.86 * w)])
+        ax.set_xticks([]), ax.set_yticks([]), ax.grid(False)
+        for s in ax.spines.values():
+            s.set_visible(False)
+        ax.set_title(f"the tool: {MOVE[me['move'][i]]} · chest {FACE[me['face'][i]]}\nhead {GAZE[me['gaze'][i]]}",
+                     fontsize=10, loc="left", color=viz.INK)
+    which = {(0,): "left panel", (1,): "right panel", (0, 1): "both panels"}.get(tuple(mirrored))
+    note = f" ({which} mirrored so that the carrier is above)" if which else ""
+    fig.text(0.0, -0.06, f"The same instant, {args.t:g} s after the first defender starts retreating. Top: from above, his own goal to the right"
+             f"{note}.\nBottom: in 3D as the carrier sees him; shaded wedge on the ground: where his head points. "
+             "The two duels were chosen by a rule: clear cases in open play\n(own half, outside the box, the defender in front of "
+             "the carrier; chest towards the ball or back to it for the whole first 0.4 s), and the pair whose tracking is the most similar.",
+             fontsize=8.5, color=viz.MUTED, ha="left")
+    out = OUT / "figure1.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight", facecolor="white")
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bodystates"
+version = "0.1.0"
+description = "Body states of every football player from SkillCorner body pose: how he moves, where his chest and head point"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Matteo Vezzoli" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pyarrow>=12",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+notebooks = ["ipykernel>=6", "jinja2>=3", "nbformat>=5.9", "nbclient>=0.9"]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["bodystates"]
+
+[tool.setuptools.package-data]
+bodystates = ["viewer_template.html"]

@@ -1,0 +1,106 @@
+id,answer,confidence,reason
+v001,palla,alta,"La testa resta entro ~45° dalla palla per tutta la clip (due piccoli scostamenti a ~45°, mai oltre)."
+v002,palla,bassa,"Nel tratto centrale guarda la palla (sotto 15°). Prima c'è solo un picco brevissimo a ~75° (0,3 s); dopo la «fine» la palla gli passa a 2 m e la testa resta indietro (140°). Non è un «altrove → palla → altrove» netto."
+v003,corre,alta,"Si sposta verso sinistra; spalle perpendicolari alla traccia, naso e punte dei piedi nella direzione in cui va."
+v004,indietro,alta,"Si sposta verso l'alto (allontanandosi dalla palla) mentre naso e petto restano rivolti verso la palla, in basso: arretra all'indietro."
+v005,corre,media,"Si sposta in diagonale verso il basso a sinistra; naso e busto puntano a sinistra, circa 30–40° dalla direzione di corsa. Primo istante senza postura."
+v006,lato,alta,"Si sposta verso il basso lungo la linea delle spalle, con il petto e il naso girati a sinistra verso la palla: scivola di lato."
+v007,corre,alta,"Lunga corsa a «U» (3 s): in ogni istante spalle perpendicolari alla traccia e naso nella direzione in cui va, anche quando curva."
+v008,occhiata,alta,"Guarda la palla (~20°), poi per ~0,4 s gira la testa verso destra fino a ~120° e torna sulla palla (~35°): occhiata netta."
+v009,indietro,media,"Si sposta verso l'alto mentre petto e naso guardano in basso a sinistra, verso la palla (~140–150° di differenza): arretra."
+v010,palla,bassa,"All'inizio guarda altrove (~90–125°), poi gira la testa sulla palla e ci resta (~20°) fino alla fine, salvo un guizzo di un istante a ~65°. È «altrove → palla», non un controllo breve seguito da altrove."
+v011,corre,media,Corre in diagonale verso l'alto a destra per quasi 3 s; spalle quasi perpendicolari alla corsa e petto ~40° a sinistra della direzione (verso la palla). Alla fine la testa gira.
+v012,altrove,alta,La testa resta tra ~130° e 180° dalla palla per tutta la clip (scende a ~80° solo alla fine): sempre lontano dalla palla.
+v013,lato,alta,"Si sposta prima verso destra e poi verso il basso; le spalle restano parallele alla traccia e il naso guarda a sinistra, di traverso rispetto alla corsa: scivola di lato. All'inizio è sulla palla (0 m)."
+v014,controllo,alta,"Parte guardando altrove (~80°), per ~0,3 s porta la testa sulla palla (~25°), poi si gira di nuovo lontano (fino a 150°)."
+v015,?,bassa,La testa oscilla tra ~30° e ~78° dalla palla (mai nettamente lontana) e alla fine si fissa sulla palla. Sta a cavallo della soglia: non so dire se sia un controllo.
+v016,indietro,alta,"Per 3 s si sposta verso destra (verso la propria porta) con spalle perpendicolari alla corsa e naso rivolto a sinistra, verso la palla: arretra all'indietro."
+v017,altrove,alta,"La testa resta tra ~70° e ~110° dalla palla per tutta la clip: sempre di traverso, mai sulla palla."
+v018,indietro,media,"Si sposta in basso a destra mentre naso e busto guardano a sinistra, verso la palla; spalle un po' inclinate (~130° tra petto e corsa), tra lato e indietro."
+v019,corre,alta,"Corsa lunga che curva da su-sinistra a giù-sinistra: in ogni istante naso e petto nella direzione della traccia, spalle perpendicolari."
+v020,lato,alta,"Si sposta verso l'alto con le spalle allineate alla traccia e naso e petto rivolti a sinistra, verso la palla: scivola di lato."
+v021,controllo,media,"Guarda lontano (~130°), per ~0,2 s porta la testa sulla palla (~35°), poi torna lontano (~85°) e infine resta a metà (~50°)."
+v022,occhiata,media,"Guarda la palla (~15°), per ~0,3 s la testa va a ~75° (proprio al limite) mentre cambia direzione, poi torna verso la palla (~30°). Occhiata, ma poco ampia."
+v023,lato,alta,"Si sposta verso l'alto con le spalle allineate alla traccia e il petto rivolto a destra, verso la palla: scivola di lato."
+v024,indietro,bassa,"Si sposta in diagonale in basso a destra mentre petto e naso guardano a sinistra, verso la palla (~130°): a metà tra lato e indietro."
+v025,occhiata,media,"Dopo un tratto senza postura guarda verso la palla (~40°), poi per ~0,6 s gira la testa quasi all'opposto (175°, verso la propria porta) e torna sulla palla (~25°). Palla vicina (4–5 m): occhiata lunga e ampia."
+v026,controllo,media,"Guarda lontano (~155°), poi porta la testa sulla palla per ~0,35 s (~25°), poi di nuovo lontano (~80°) e infine torna verso la palla."
+v027,occhiata,alta,"Guarda la palla (~5°), per ~0,3 s gira la testa a ~95°, poi torna sulla palla (~10°): occhiata netta."
+v028,occhiata,media,Due occhiate complete: palla (~30°) → ~90° → palla (~5°) per quasi 1 s → ~100° → di nuovo verso la palla (~35°). Il tratto centrale è sulla palla; lo strumento potrebbe leggerlo come «controllo».
+v029,occhiata,alta,"Guarda la palla (~8°), per ~0,25 s gira la testa a ~95°, poi torna sulla palla (~10°)."
+v030,altrove,alta,"La testa resta tra ~65° e ~88° dalla palla per tutta la clip: sempre di traverso, mai sulla palla."
+v031,altrove,alta,La testa va da ~85° a ~130–175° dalla palla e ci resta per tutta la clip: guarda dall'altra parte.
+v032,corre,alta,"Corre verso sinistra, incontro alla palla (da 7 a 2 m), con spalle perpendicolari alla corsa e naso e petto nella direzione in cui va."
+v033,lato,alta,"Per 3 s si sposta in diagonale in basso a destra con le spalle allineate alla traccia e il naso girato verso la palla, di traverso alla corsa: scivola di lato."
+v034,palla,alta,"La testa resta entro ~45° dalla palla per tutta la clip, quasi sempre sotto 25°; la palla è vicinissima (1–5 m)."
+v035,palla,alta,La testa resta sotto ~18° dalla palla per tutta la clip: la fissa.
+v036,corre,alta,Per 3 s corre verso il basso con spalle perpendicolari alla traccia e naso e petto nella direzione in cui va.
+v037,corre,media,"Corsa ad arco, prima verso sinistra poi verso l'alto: nel primo tratto il petto guarda la palla di traverso (quasi lato), poi naso e petto seguono la direzione di corsa."
+v038,corre,alta,"Per 3 s corre in diagonale in basso a destra, verso la palla (da 11 a 6 m): spalle perpendicolari alla traccia, naso e petto nella direzione di corsa, una gamba che spinge dietro."
+v039,lato,alta,"Si sposta verso destra (verso la propria porta) con le spalle allineate alla traccia e naso e petto rivolti in basso a sinistra, verso la palla: scivola di lato."
+v040,palla,alta,La testa resta sotto ~20° dalla palla per tutta la clip: la fissa.
+v041,altrove,alta,"La testa resta tra ~60° e ~98° dalla palla per tutta la clip (un solo istante a ~57°): di traverso, mai sulla palla."
+v042,corre,alta,"Corsa che curva da destra verso l'alto: dopo un primo istante di traverso, naso e petto seguono sempre la direzione di corsa, spalle perpendicolari alla traccia."
+v043,lato,alta,"Si sposta verso sinistra con le spalle allineate alla traccia e naso e petto rivolti verso l'alto, verso la palla: scivola di lato."
+v044,palla,alta,"La testa resta sotto ~32° dalla palla per tutta la clip, palla vicina (4–5 m)."
+v045,palla,alta,La testa resta sotto ~22° dalla palla per tutta la clip (un breve buco di postura a metà).
+v046,palla,alta,"La testa resta entro ~50° dalla palla per tutta la clip, quasi sempre sotto 25°; palla vicina (2–8 m)."
+v047,altrove,alta,La testa resta tra ~90° e ~175° dalla palla per tutta la clip: guarda altrove.
+v048,occhiata,alta,"Guarda la palla (~10–25°), per ~0,3 s gira la testa a ~88°, poi torna sulla palla (~10°)."
+v049,altrove,alta,La testa resta tra ~70° e ~105° dalla palla per quasi tutta la clip (scende a ~60° solo alla fine): di traverso.
+v050,altrove,alta,La testa resta tra ~70° e ~150° dalla palla per tutta la clip: guarda altrove.
+v051,occhiata,media,"Palla (~20°) → ~105° per ~0,3 s → palla (~3°) → mezza girata a ~70° → di nuovo verso la palla. La prima è un'occhiata completa; il tratto centrale sulla palla potrebbe essere letto come «controllo»."
+v052,altrove,alta,La testa resta tra ~110° e ~178° dalla palla per tutta la clip: guarda dalla parte opposta.
+v053,lato,alta,"Si sposta in basso a destra con le spalle allineate alla traccia e naso e petto rivolti in basso a sinistra, verso la palla vicina (3–7 m): scivola di lato."
+v054,lato,alta,"Si sposta in basso a destra con le spalle allineate alla traccia e naso e petto girati verso il basso, verso la palla: scivola di lato."
+v055,controllo,bassa,"La testa è di traverso (~50–85°), per un attimo (~0,15 s) va verso la palla (~32°), poi torna di traverso e infine si gira del tutto (175°). Il ritorno sulla palla è breve e poco netto."
+v056,altrove,alta,La testa resta tra ~72° e ~160° dalla palla per tutta la clip: guarda altrove.
+v057,lato,alta,"Si sposta verso destra con le spalle allineate alla traccia e naso e petto rivolti verso l'alto, verso la palla: scivola di lato."
+v058,palla,alta,La testa resta sotto ~22° dalla palla per tutta la clip: la fissa.
+v059,indietro,media,"Si sposta in basso a destra mentre naso e petto guardano in alto a sinistra, verso la palla (~150°): arretra. Postura mancante nel primo e nell'ultimo istante."
+v060,corre,media,"Corsa verso l'alto di quasi 3 s: nel primo mezzo secondo il petto guarda a sinistra verso la palla (di lato), poi naso e petto seguono la direzione di corsa."
+v061,controllo,alta,"Guarda di traverso (~80–88°), per ~0,35 s porta la testa verso la palla (~35°), poi torna di traverso (~88°)."
+v062,?,bassa,"Palla a 1–2 m, praticamente tra i piedi: la testa oscilla tra ~2° e ~80° e la direzione orizzontale della testa verso una palla così vicina dice poco (guarda in basso). Non classificabile."
+v063,corre,media,"Corsa che curva da destra verso il basso: nel primo tratto il petto è un po' di traverso, poi naso e petto seguono la direzione di corsa con spalle perpendicolari alla traccia."
+v064,lato,alta,"Si sposta in diagonale in basso a destra con le spalle allineate alla traccia e naso e petto rivolti a sinistra, verso la palla: scivola di lato."
+v065,lato,alta,"Si sposta verso l'alto con le spalle allineate alla traccia e petto e naso rivolti a sinistra/in basso, verso la palla: scivola di lato."
+v066,corre,alta,Per 3 s corre in diagonale verso l'alto a destra con spalle perpendicolari alla traccia e naso e petto nella direzione di corsa (verso la palla).
+v067,occhiata,alta,"Guarda verso la palla (~25–42°), per ~0,35 s gira la testa a ~100°, poi torna verso la palla (~30°)."
+v068,indietro,alta,"Si sposta verso destra/in alto a destra mentre naso e petto guardano a sinistra e in basso, verso la palla (~135–150°): arretra all'indietro."
+v069,lato,alta,"Si sposta verso sinistra con le spalle allineate alla traccia e naso e petto rivolti verso il basso, verso la palla: scivola di lato."
+v070,occhiata,media,"Guarda la palla (~15–28°), per ~0,2 s gira la testa a ~80°, torna per un attimo verso la palla (~40°) e poi si gira di nuovo lontano (~95°). Il ritorno è breve."
+v071,palla,alta,La testa resta sotto ~15° dalla palla per tutta la clip: la fissa.
+v072,palla,bassa,"Dopo un inizio senza postura guarda altrove (~93°), poi gira la testa sulla palla e ci resta ~1 s (sotto 25°), con una breve mezza girata a ~65° verso la fine. È «altrove → palla», non un controllo breve."
+v073,indietro,media,"Si sposta verso destra (verso la propria porta) mentre naso e petto guardano in alto a sinistra, verso la palla (~135°): arretra, con il busto un po' di traverso."
+v074,lato,alta,"Si sposta verso destra con le spalle che si allineano alla traccia e naso e petto rivolti in basso, verso la palla: scivola di lato."
+v075,altrove,alta,La testa resta tra ~110° e ~175° dalla palla per quasi tutta la clip (scende a ~60° solo alla fine): guarda altrove.
+v076,controllo,alta,"Guarda lontano (~115–130°), per ~0,3 s porta la testa sulla palla (~5°), poi si gira di nuovo lontano (~130°)."
+v077,occhiata,media,"Inizio a mezza strada (~65°) e girata a ~105°, poi palla per oltre 1 s (sotto 15°), poi un'occhiata completa (~95° e ritorno a ~35°). Il tratto centrale sulla palla potrebbe essere letto come «controllo», ma per me la base è la palla."
+v078,palla,alta,La testa resta sotto ~35° dalla palla per tutta la clip.
+v079,occhiata,alta,"Guarda la palla (~5–20°), per ~0,35 s gira la testa a ~88°, torna sulla palla (~5°) e poco dopo si gira di nuovo."
+v080,occhiata,alta,"Guarda la palla (~0–20°), per ~0,25 s gira la testa a ~80°, poi torna sulla palla (~10°)."
+v081,palla,alta,La testa resta sotto ~25° dalla palla per tutta la clip: la fissa.
+v082,lato,alta,"Si sposta lungo un arco in basso a destra con le spalle allineate alla traccia e naso e petto rivolti a sinistra, verso la palla: scivola di lato."
+v083,indietro,alta,"Si sposta verso destra (verso la propria porta) mentre naso e petto guardano a sinistra, verso la palla: arretra all'indietro."
+v084,indietro,media,"Si sposta verso sinistra (lontano dalla propria porta) mentre naso e petto guardano a destra, verso la palla che arriva da dietro (da 14 a 1 m): arretra all'indietro, in una situazione insolita."
+v085,palla,alta,La testa resta sotto ~25° dalla palla per tutta la clip: la fissa.
+v086,occhiata,alta,"Guarda la palla (~20°), per ~0,3 s gira la testa a ~85°, poi torna sulla palla (~10°)."
+v087,occhiata,alta,"Guarda la palla (~3–15°), per ~0,3 s gira la testa a ~85°, poi torna sulla palla (~12°)."
+v088,indietro,media,"Si sposta verso l'alto, allontanandosi dalla palla, mentre naso e petto guardano per lo più in basso, verso di lei; il busto ruota un po' (in un istante è di lato, alla fine si gira)."
+v089,controllo,bassa,"Guarda lontano (~100–120°), poi porta la testa sulla palla per ~0,45 s (~0–5°), si gira di nuovo per un attimo (~72°) e torna sulla palla. Simile a v026; il secondo «altrove» è breve."
+v090,palla,alta,La testa resta sotto ~38° dalla palla per tutta la clip.
+v091,indietro,media,"Si sposta in alto a sinistra (allontanandosi dalla palla) mentre naso e petto guardano a destra/in basso, verso la palla; alla fine il busto è più di traverso (~110–125°)."
+v092,altrove,alta,La testa resta tra ~60° e ~175° dalla palla per tutta la clip: guarda altrove.
+v093,occhiata,alta,"Guarda la palla (~20–25°), per ~0,3 s gira la testa a ~100°, poi torna sulla palla (~10°)."
+v094,indietro,bassa,"Si sposta in alto a sinistra mentre naso e petto guardano a destra, verso la palla (~115–125°): a metà tra lato e indietro, clip breve (0,4 s)."
+v095,lato,media,"Si sposta verso l'alto con le spalle in diagonale, quasi allineate alla corsa, e naso e petto rivolti a sinistra, verso la palla. Nel primo mezzo secondo è più vicino a «corre» (~50°), poi chiaramente di lato."
+v096,lato,media,"Si sposta verso destra (verso la propria porta) mentre naso e petto guardano in basso, verso la palla (~95–110°): scivola di lato, a tratti quasi all'indietro."
+v097,altrove,alta,"La testa resta tra ~60° e ~175° dalla palla per tutta la clip: guarda altrove (si avvicina alla palla solo per un istante, a ~60°)."
+v098,indietro,alta,"Si sposta verso destra (verso la propria porta) con spalle perpendicolari alla corsa e naso e petto rivolti a sinistra, verso la palla: arretra all'indietro."
+v099,altrove,alta,La testa resta tra ~95° e ~160° dalla palla per tutta la clip: guarda altrove.
+v100,occhiata,alta,"Guarda la palla (~25°), per ~0,35 s gira la testa a ~97°, poi torna sulla palla (~20–30°)."
+v101,palla,alta,La testa resta sotto ~30° dalla palla per tutta la clip: la segue anche mentre la palla si avvicina (da 13 a 4 m).
+v102,palla,alta,La testa resta sotto ~25° dalla palla per tutta la clip: la fissa.
+v103,altrove,alta,"La testa oscilla tra ~80° e ~165° dalla palla per tutta la clip, mai vicina: guarda altrove."
+v104,occhiata,alta,"Guarda la palla (~0°), per ~0,3 s gira la testa a ~95°, poi torna sulla palla (~0–10°)."
+v105,corre,alta,"Corre verso sinistra e poi in alto a sinistra, incontro alla palla (da 4 a 1 m), con naso e petto nella direzione di corsa e spalle perpendicolari alla traccia."

@@ -1,0 +1,12 @@
+# Exact versions with which the results were computed (Python 3.9).
+# pyproject.toml lists the looser minimum versions for using the package elsewhere.
+numpy==2.0.2
+pandas==2.3.3
+pyarrow==21.0.0
+matplotlib==3.9.4
+ipykernel==6.31.0
+jinja2==3.1.6            # pandas .style, for the formatted tables of the notebooks
+nbformat==5.10.4
+nbclient==0.10.2
+pytest==8.4.2
+-e .
