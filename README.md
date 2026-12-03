@@ -14,7 +14,7 @@ bodystates/        Python package
   motion.py        running direction and speed from positions
   geometry.py      angles and circular mean
   states.py        BODY STATES per player and frame: move, facing, gaze, episodes, scans, gaze profile
-  retreat.py       episodes of the first defender retreating in front of the carrier (facing / turned) and their context
+  retreat.py       episodes of the first defender retreating in front of the carrier (facing / runs back) and their context
   outcomes.py      metres gained by the attack with the ball under control
   duel.py          the whole duel: beaten, line broken, recovery, teammates behind the ball, double-team, second defender
   danger.py        until the end of the attacking possession: shot, ball in the box, EPV, recovery
@@ -91,7 +91,7 @@ The study of the retreating first defender uses the other modules:
 ```python
 from bodystates import retreat, outcomes
 
-e = retreat.episodes(1925299)                       # first defender retreating: group facing / turned / unknown
+e = retreat.episodes(1925299)                       # first defender retreating: group facing / runs back / unknown
 o = outcomes.controlled_gain(1925299, e, 3.0)        # metres gained by the attack with the ball under control in 3 s
 ```
 Conventions: angles in degrees, 0 = towards +x, counter-clockwise positive; `pose_frame = 2.5 × tracking_frame`;

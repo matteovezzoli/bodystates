@@ -9,15 +9,15 @@ nb.metadata = {"kernelspec": {"display_name": "Python 3 (.venv)", "language": "p
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = []
 
-cells.append(md("""# 05 · Delay or turn: **the whole duel** (part 3b, second part)
+cells.append(md("""# 05 · Delay or run back: **the whole duel** (part 3b, second part)
 
 **Why this notebook.** Notebook 04 looked at one number: the metres the attack gains in 3 s. But a defender does not delay only to take metres away: he delays to **avoid being beaten**, to **avoid line-breaking passes**, to **wait for help** and to **give his teammates time to get back**. So we look at the duel **as a whole**, in a single analysis: what happens in the 3 seconds after the first defender starts retreating, on the **attack's side** and on his **teammates' side**, second by second.
 
 The measures were written in the plan (`docs/PLAN_3B.md`, part two) **before** computing them.
 
 **Two parts.**
-- **Sections 1–6: checking the measures. Here the group (facing or turned) never appears.** As in step 4a, before any comparison we check that every measure measures what it should, on all episodes together and on duels drawn at random. The open choices that emerged were fixed in the plan (section 6).
-- **Sections 7–9: the comparison** between defenders who delay and defenders who turn, on the whole duel, with the model and the reading rule written in the plan beforehand."""))
+- **Sections 1–6: checking the measures. Here the group (facing or runs back) never appears.** As in step 4a, before any comparison we check that every measure measures what it should, on all episodes together and on duels drawn at random. The open choices that emerged were fixed in the plan (section 6).
+- **Sections 7–9: the comparison** between defenders who delay and defenders who run back, on the whole duel, with the model and the reading rule written in the plan beforehand."""))
 
 cells.append(code("""import sys
 from pathlib import Path
@@ -73,7 +73,7 @@ print(subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", "-p", 
                      capture_output=True, text=True, cwd=ROOT).stdout.strip().splitlines()[-1])"""))
 
 cells.append(md("""## 3. The duel second by second, all episodes together
-Each panel is one measure, on the same time axis. **One line only: all 579 episodes together**, without separating defenders who delay from those who turn. It shows how a typical duel unfolds and whether every measure behaves sensibly."""))
+Each panel is one measure, on the same time axis. **One line only: all 579 episodes together**, without separating defenders who delay from those who run back. It shows how a typical duel unfolds and whether every measure behaves sensibly."""))
 cells.append(code("""Lt = duel.by_time(R)
 T = Lt.groupby("t")[["gain_m", "beaten", "line_broken", "recovered", "double_team", "behind_ball"]].mean()
 T.loc[-1.0] = [np.nan] * 5 + [R["behind_-1"].mean()]
@@ -206,7 +206,7 @@ The measures work. Four points emerged from the checks; they were decided **befo
 **(c) Teammates behind the ball.** The expected precision is about ±0.5 teammates (±0.44 taking into account the count at −1 s), larger than the practical threshold of the plan (0.25 teammates): we can see a difference of half a teammate, not of a quarter. A declared limit.
 
 **(d) One analysis, one reading.** The six measures are estimated together at six instants, with one bootstrap and one **joint** interval for all of them (section 7), instead of separate tests with a multiple-testing correction."""))
-cells.append(code("""n1, n0 = 148, 393        # facing and turned episodes of the main specification (notebook 03)
+cells.append(code("""n1, n0 = 148, 393        # facing and runs-back episodes of the main specification (notebook 03)
 k = np.sqrt(1 / n1 + 1 / n0)
 rows = []
 for name, p in [("defender beaten", D.t_beaten.notna().mean()), ("line broken", D.t_line.notna().mean()),
@@ -219,12 +219,12 @@ rows.append({"measure (by 3 s)": "teammates behind the ball", "overall frequency
              "expected ± of the difference": f"{1.96 * sd * k:.2f} teammates ({1.96 * sd_change * k:.2f} with the count at −1 s)"})
 pd.DataFrame(rows).set_index("measure (by 3 s)")"""))
 cells.append(md("""*How it is computed: 1.96 × standard deviation × √(1/148 + 1/393), the half-width of a 95% interval for a difference between two groups of those sizes; the model's controls make it a little narrower, the clustering by possession a little wider. It uses only the frequencies of all episodes together.*"""))
-cells.append(md("""## 7. The comparison: delaying against turning, on the whole duel
+cells.append(md("""## 7. The comparison: delaying against running back, on the whole duel
 **From here on the group is used**, for the first time in this notebook. Everything below was fixed beforehand in the plan (part two, "Decisions of 26 November").
 
-- **Episodes**: the 541 of the main specification (148 facing, 393 turned), as in notebook 04.
+- **Episodes**: the 541 of the main specification (148 facing, 393 runs back), as in notebook 04.
 - **Model**, for every measure and every instant t = 0.5, 1, …, 3 s: *Y*(t) = α + τ(t)·facing + β·*X* + match + ε, with *X* = the context at −1 s (defender–carrier distance, carrier speed towards goal, carrier distance from goal, teammates behind the defender) and the carrier acceleration over the last 0.4 s, exactly as in notebook 04. Each measure also controls for its own starting value when it has one: teammates behind the ball at −1 s; a teammate already engaging the carrier at the start. Yes/no measures are in **percentage points**.
-- **τ(t)** is the facing − turned difference at instant t, in the same context.
+- **τ(t)** is the facing − runs back difference at instant t, in the same context.
 - **Two versions**: with the carrier speed (main) and without it (the bracket of notebook 04).
 - **Uncertainty**: one bootstrap by possession (2,000 replications) for all the estimates together; pointwise 95% intervals (percentiles) and a **joint 95% band** over the 36 estimates of each version (sup-t: the band contains all of them at once in 95% of the replications). Estimates with no variation at all (an event that never happens by that instant, e.g. "beaten" at 0.5 s) are exactly zero and do not enter the band.
 - **Reading rule** (at 3 s, version with the carrier speed, joint band): favourable to delaying only if teammates behind the ball, or at least two of beaten, line broken, teammates behind and double-team, exclude zero in the expected direction, **and** no measure excludes zero in the opposite direction."""))
@@ -241,7 +241,7 @@ VERSIONS = {"with carrier speed": X_PRE, "without carrier speed": [c for c in X_
 C = K[["key", "match_id", "possession_id", "D"] + X_PRE].merge(R, on="key")
 C["poss"] = C.match_id.astype(str) + ":" + C.possession_id.astype(str)
 C["engaged_at_start"] = C.engaged_at_start.astype(float)
-print(f"episodes: {len(C)} ({C.D.sum()} facing, {(1 - C.D).sum()} turned) in {C.poss.nunique()} possessions · "
+print(f"episodes: {len(C)} ({C.D.sum()} facing, {(1 - C.D).sum()} runs back) in {C.poss.nunique()} possessions · "
       f"missing covariates: {int(C[X_PRE + ['behind_-1']].isna().sum().sum())}")"""))
 cells.append(code("""# name: (label, unit, expected direction if delaying helps, own starting value, measure at instant t)
 MEASURES = {
@@ -321,8 +321,8 @@ rows, V = [], {}
 for name, (label, unit, expected, _, f) in MEASURES.items():
     r, r0 = main.loc[(name, 3.0)], alt.loc[(name, 3.0)]
     V[name] = verdict(r, expected)
-    rows.append({"measure (by 3 s)": label, "unit": unit, "turned: mean": f(C[C.D == 0], 3.0).mean(),
-                 "expected if delaying helps": WORD[expected], "facing − turned": r.tau,
+    rows.append({"measure (by 3 s)": label, "unit": unit, "runs back: mean": f(C[C.D == 0], 3.0).mean(),
+                 "expected if delaying helps": WORD[expected], "facing − runs back": r.tau,
                  "pointwise 95%": f"{r.low:+.2f} … {r.high:+.2f}", "joint 95%": f"{r.joint_low:+.2f} … {r.joint_high:+.2f}",
                  "reading": V[name], "without carrier speed": f"{r0.tau:+.2f} ({r0.low:+.2f} … {r0.high:+.2f})"})
 display(pd.DataFrame(rows).set_index("measure (by 3 s)").round(2))
@@ -335,7 +335,7 @@ print(f"reading rule of the plan: {'FAVOURABLE to delaying' if favourable else '
       f"measures excluding zero in the expected direction: {n_exp} of 4 · in the opposite direction: {len(opposite)}")
 print(f"profile: estimates at 3 s in the expected direction (sign only): {same_dir} of 5 (metres, beaten, line broken, behind, double-team)")"""))
 cells.append(md("""### 7.2 The whole duel, second by second
-Each panel is one measure. **Orange**: the facing − turned difference with the carrier speed (main), with its **joint** band (shaded) and the pointwise intervals (thin bars). **Grey dashed**: the version without the carrier speed. Light grey band: the "small in practice" zone of the plan (1 m, 5 percentage points, 0.25 teammates)."""))
+Each panel is one measure. **Orange**: the facing − runs back difference with the carrier speed (main), with its **joint** band (shaded) and the pointwise intervals (thin bars). **Grey dashed**: the version without the carrier speed. Light grey band: the "small in practice" zone of the plan (1 m, 5 percentage points, 0.25 teammates)."""))
 cells.append(code("""PRACT = {"m": 1.0, "pp": 5.0, "teammates": 0.25}
 fig, axs = plt.subplots(2, 3, figsize=(14, 7.2), layout="constrained", sharex=True)
 for ax, (name, (label, unit, expected, _, _)) in zip(axs.ravel(), MEASURES.items()):
@@ -343,33 +343,33 @@ for ax, (name, (label, unit, expected, _, _)) in zip(axs.ravel(), MEASURES.items
     t = m.index.to_numpy(float)
     ax.axhspan(-PRACT[unit], PRACT[unit], color="#eeeeee", zorder=0)
     ax.axhline(0, color=viz.INK, lw=0.8)
-    ax.fill_between(t, m.joint_low, m.joint_high, color=viz.ORANGE, alpha=0.18, lw=0)
-    ax.vlines(t, m.low, m.high, color=viz.ORANGE, lw=1.2)
-    ax.plot(t, m.tau, color=viz.ORANGE, lw=2.2, marker="o", ms=4, label="with carrier speed")
+    ax.fill_between(t, m.joint_low, m.joint_high, color=viz.RED, alpha=0.18, lw=0)
+    ax.vlines(t, m.low, m.high, color=viz.RED, lw=1.2)
+    ax.plot(t, m.tau, color=viz.RED, lw=2.2, marker="o", ms=4, label="with carrier speed")
     ax.plot(t, a.tau, color=viz.GRAY, lw=1.4, ls="--", marker="o", ms=3, label="without carrier speed")
     arrow = {-1: "↓ expected if delaying helps", 1: "↑ expected if delaying helps", 0: "no expected direction"}[expected]
     ax.set_title(f"{label} ({unit})\\n{arrow}", fontsize=9.5)
 for ax in axs[1]:
     ax.set_xlabel("seconds from the start of the episode")
 axs[0, 0].legend(fontsize=8, loc="lower left")
-fig.suptitle("facing − turned difference in the same context", x=0.01, ha="left", fontsize=11)
+fig.suptitle("facing − runs back difference in the same context", x=0.01, ha="left", fontsize=11)
 plt.show()"""))
 cells.append(code("""ex = main[(main.joint_low > 0) | (main.joint_high < 0)].copy()
-ex["turned: mean"] = [MEASURES[n][4](C[C.D == 0], t).mean() for n, t in ex.index]
+ex["runs back: mean"] = [MEASURES[n][4](C[C.D == 0], t).mean() for n, t in ex.index]
 ex.index = ex.index.set_levels([MEASURES[n][0] for n in ex.index.levels[0]], level=0, verify_integrity=False)
 print("estimates whose JOINT band excludes zero (valid for all 36 estimates at once), version with the carrier speed:")
-ex[["turned: mean", "tau", "joint_low", "joint_high", "low", "high"]].round(2)"""))
+ex[["runs back: mean", "tau", "joint_low", "joint_high", "low", "high"]].round(2)"""))
 cells.append(md("""### 7.3 Added after the results: is the teammates' difference already there at time zero?
 *Not in the plan.* The difference in teammates behind the ball is largest at 0.5–1 s, i.e. almost immediately. If it is produced by the defender's choice it should be close to zero at time zero, when the choice has not had any effect yet (the group is decided in the first 0.4 s). Same model, same bootstrap, at 0, 0.5 and 1 s."""))
 cells.append(code("""BEHIND = {"behind": MEASURES["behind"]}
 pre = {v: summarise(*run(C, covs, measures=BEHIND, times=(0.0, 0.5, 1.0)))[0] for v, covs in VERSIONS.items()}
 pd.DataFrame({v: [f"{r.tau:+.2f} ({r.low:+.2f} … {r.high:+.2f})" for _, r in p.iterrows()] for v, p in pre.items()},
-             index=["0 s (start)", "0.5 s", "1 s"]).rename_axis("teammates behind the ball, facing − turned")"""))
+             index=["0 s (start)", "0.5 s", "1 s"]).rename_axis("teammates behind the ball, facing − runs back")"""))
 cells.append(md("""**Reading.**
 - **The reading rule of the plan is not met.** At 3 s no measure excludes zero with the joint band (critical value 3.17 instead of 1.96: the band must hold for 34 estimates at once). Profile: 3 of the 5 measures with an expected direction go that way at 3 s (the metres by a negligible −0.03 m, teammates behind the ball, double-team); beaten and line broken go the other way.
-- **Double-team on the carrier: the clearest difference.** From 1.5 s on, when the first defender delays, a teammate reaches the same carrier in about **15 percentage points more** duels (at 2 s: 25% of the turned duels, about 40% of the facing ones in the same context). It is almost zero at 0.5 s and builds up during the duel, so it is not there from the start. It survives the joint band at 1.5, 2 and 2.5 s and just misses it at 3 s (from −0.6 to +28.4). It barely changes without the carrier speed (+14.9 at 3 s), unlike the metres of notebook 04.
+- **Double-team on the carrier: the clearest difference.** From 1.5 s on, when the first defender delays, a teammate reaches the same carrier in about **15 percentage points more** duels (at 2 s: 25% of the runs-back duels, about 40% of the facing ones in the same context). It is almost zero at 0.5 s and builds up during the duel, so it is not there from the start. It survives the joint band at 1.5, 2 and 2.5 s and just misses it at 3 s (from −0.6 to +28.4). It barely changes without the carrier speed (+14.9 at 3 s), unlike the metres of notebook 04.
 - **Teammates behind the ball: not a result of the duel.** The joint band excludes zero at 0.5 and 1 s (about +0.4 teammates), but section 7.3 shows that the difference is **already there at time zero** (+0.35), before the choice can have any effect, and it shrinks afterwards (+0.25 at 3 s). It describes the situations in which defenders delay (with more teammates behind the ball), not something delaying produces.
-- **Line broken: a possible cost.** At 3 s line-breaking passes are about 7 percentage points more frequent when the defender delays (5% of the turned duels; pointwise interval +1.9 … +12.7), the opposite of what delaying is meant to do. It does not survive the joint band (−1.6 … +16.0): a signal, not a result.
+- **Line broken: a possible cost.** At 3 s line-breaking passes are about 7 percentage points more frequent when the defender delays (5% of the runs-back duels; pointwise interval +1.9 … +12.7), the opposite of what delaying is meant to do. It does not survive the joint band (−1.6 … +16.0): a signal, not a result.
 - **Metres, beaten, ball recovered**: no difference, with intervals around zero."""))
 
 cells.append(md("""## 8. Controls (decided in the plan)
@@ -392,7 +392,7 @@ rows = []
 for name, (label, *_rest) in MEASURES.items():
     r, q = main.loc[(name, 3.0)], tab_cs.loc[(name, 3.0)]
     rows.append({"measure (by 3 s)": label, "main": f"{r.tau:+.2f} ({r.low:+.2f} … {r.high:+.2f})",
-                 f"common support ({int(cs.D.sum())} facing, {int((1 - cs.D).sum())} turned)": f"{q.tau:+.2f} ({q.low:+.2f} … {q.high:+.2f})"})
+                 f"common support ({int(cs.D.sum())} facing, {int((1 - cs.D).sum())} runs back)": f"{q.tau:+.2f} ({q.low:+.2f} … {q.high:+.2f})"})
 display(pd.DataFrame(rows).set_index("measure (by 3 s)"))
 for name, (label, *_rest) in EXTRA.items():
     q = tab_x.loc[(name, 3.0)]
@@ -401,7 +401,7 @@ cells.append(code("""R5 = pd.concat([duel.duel_record(m, E[E.match_id == m], hor
 C5 = C[["key", "match_id", "poss", "D", "behind_-1"] + X_PRE].merge(R5[["key"] + [f"behind_{t}" for t in (1, 2, 3, 4, 5)]], on="key")
 prof = {v: summarise(*run(C5, covs, measures=BEHIND, times=(1.0, 2.0, 3.0, 4.0, 5.0)))[0] for v, covs in VERSIONS.items()}
 pd.DataFrame({v: [f"{r.tau:+.2f} ({r.low:+.2f} … {r.high:+.2f})" for _, r in p.iterrows()] for v, p in prof.items()},
-             index=[f"{t:g} s" for t in (1, 2, 3, 4, 5)]).rename_axis("teammates behind the ball, facing − turned")"""))
+             index=[f"{t:g} s" for t in (1, 2, 3, 4, 5)]).rename_axis("teammates behind the ball, facing − runs back")"""))
 cells.append(md("""**Reading of the controls.**
 - **Common support**: every estimate stays where it was (double-team +13.2, line broken +7.5, metres +0.1).
 - **Double-team with any engagement** (the first version): +15.2 percentage points (+6.0 … +24.3), the same as on the carrier: the choice of section 6 does not drive the result.
@@ -434,20 +434,20 @@ f0, f1 = C[C.D == 0], C[C.D == 1]
 rows = []
 for t in TT:
     r, a = hm.loc[("hold", t)], ha.loc[("hold", t)]
-    rows.append({"instant": f"{t:g} s", "turned: still on the ball": f"{100 * (f0.t_hold > t).mean():.0f}%",
+    rows.append({"instant": f"{t:g} s", "runs back: still on the ball": f"{100 * (f0.t_hold > t).mean():.0f}%",
                  "facing: still on the ball": f"{100 * (f1.t_hold > t).mean():.0f}%",
-                 "facing − turned (pp)": round(r.tau, 1), "pointwise 95%": f"{r.low:+.1f} … {r.high:+.1f}",
+                 "facing − runs back (pp)": round(r.tau, 1), "pointwise 95%": f"{r.low:+.1f} … {r.high:+.1f}",
                  "joint 95%": f"{r.joint_low:+.1f} … {r.joint_high:+.1f}", "without carrier speed": f"{a.tau:+.1f} ({a.low:+.1f} … {a.high:+.1f})"})
 r, a = SC3["with carrier speed"].loc[("cap", 3.0)], SC3["without carrier speed"].loc[("cap", 3.0)]
-rows.append({"instant": "time on the ball within 3 s (s)", "turned: still on the ball": f"{np.minimum(f0.t_hold, 3).mean():.2f} s",
-             "facing: still on the ball": f"{np.minimum(f1.t_hold, 3).mean():.2f} s", "facing − turned (pp)": round(r.tau, 2),
+rows.append({"instant": "time on the ball within 3 s (s)", "runs back: still on the ball": f"{np.minimum(f0.t_hold, 3).mean():.2f} s",
+             "facing: still on the ball": f"{np.minimum(f1.t_hold, 3).mean():.2f} s", "facing − runs back (pp)": round(r.tau, 2),
              "pointwise 95%": f"{r.low:+.2f} … {r.high:+.2f}", "joint 95%": "", "without carrier speed": f"{a.tau:+.2f} ({a.low:+.2f} … {a.high:+.2f})"})
 print(f"joint critical value over the six instants: {c_hold:.2f}")
 pd.DataFrame(rows).set_index("instant")"""))
 cells.append(code("""fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.2), layout="constrained")
 ax = axs[0]
 grid = np.r_[0.0, TT]
-for g, col, lab in [(0, viz.GRAY, "turned"), (1, viz.ORANGE, "facing (delays)")]:
+for g, col, lab in [(0, viz.GRAY, "runs back"), (1, viz.RED, "facing (delays)")]:
     s = C[C.D == g].t_hold
     ax.plot(grid, [100 * (s > t).mean() for t in grid], color=col, lw=2.2, marker="o", ms=4, label=lab)
 ax.set(xlabel="seconds from the start of the episode", ylabel="% of duels", ylim=(0, 102),
@@ -458,17 +458,17 @@ t = np.array(TT)
 m, a = hm.loc["hold"], ha.loc["hold"]
 ax.axhspan(-5, 5, color="#eeeeee", zorder=0)
 ax.axhline(0, color=viz.INK, lw=0.8)
-ax.fill_between(t, m.joint_low, m.joint_high, color=viz.ORANGE, alpha=0.18, lw=0)
-ax.vlines(t, m.low, m.high, color=viz.ORANGE, lw=1.2)
-ax.plot(t, m.tau, color=viz.ORANGE, lw=2.2, marker="o", ms=4, label="with carrier speed")
+ax.fill_between(t, m.joint_low, m.joint_high, color=viz.RED, alpha=0.18, lw=0)
+ax.vlines(t, m.low, m.high, color=viz.RED, lw=1.2)
+ax.plot(t, m.tau, color=viz.RED, lw=2.2, marker="o", ms=4, label="with carrier speed")
 ax.plot(t, a.tau, color=viz.GRAY, lw=1.4, ls="--", marker="o", ms=3, label="without carrier speed")
 ax.set(xlabel="seconds from the start of the episode", ylabel="percentage points",
-       title="facing − turned in the same context (shaded: joint band)")
+       title="facing − runs back in the same context (shaded: joint band)")
 ax.legend(fontsize=8, loc="upper left")
 plt.show()"""))
 cells.append(md("""**Reading.** The idea is **not confirmed: the data point the other way.**
 - Until 1.5 s carriers behave the same in the two kinds of duel (about 59% still have the ball at 1.5 s in both). The +3 points at 0.5 s (96% against 99%) is a small early difference.
-- From 2 s on, when the defender delays, the carrier has **already released the ball more often**: at 3 s 19% still have it, against 28% when the defender turns (−10.7 points in the same context; joint band over the six instants of this curve −20.8 … −0.6). Without the carrier speed it is the same (−9.8).
+- From 2 s on, when the defender delays, the carrier has **already released the ball more often**: at 3 s 19% still have it, against 28% when the defender runs back (−10.7 points in the same context; joint band over the six instants of this curve −20.8 … −0.6). Without the carrier speed it is the same (−9.8).
 - Over the whole 3 s the time on the ball is the same (−0.10 s, from −0.26 to +0.07).
 
 So the delaying defender does **not** hold the carrier up for longer. The order in time is different: the teammate reaches the carrier between 1 and 1.5 s (section 7), and **afterwards** the carrier gets rid of the ball sooner. This is consistent with a double-team that forces the carrier to release the ball, not with a carrier who has more time. Whether that release is the line-breaking pass of section 7 is not shown here. The next question, not computed, is how the carrier's possession ends in the two kinds of duel."""))
@@ -485,24 +485,24 @@ ra = SR["without carrier speed"][0]
 rows = []
 for c in duel.RELEASES:
     r, a = rm.loc[(c, 3.0)], ra.loc[(c, 3.0)]
-    rows.append({"how the carrier's possession ends (by 3 s)": c, "turned": f"{100 * (f0.release == c).mean():.1f}%",
-                 "facing": f"{100 * (f1.release == c).mean():.1f}%", "facing − turned (pp)": round(r.tau, 1),
+    rows.append({"how the carrier's possession ends (by 3 s)": c, "runs back": f"{100 * (f0.release == c).mean():.1f}%",
+                 "facing": f"{100 * (f1.release == c).mean():.1f}%", "facing − runs back (pp)": round(r.tau, 1),
                  "pointwise 95%": f"{r.low:+.1f} … {r.high:+.1f}", "joint 95%": f"{r.joint_low:+.1f} … {r.joint_high:+.1f}",
                  "without carrier speed": f"{a.tau:+.1f} ({a.low:+.1f} … {a.high:+.1f})"})
 print(f"joint critical value over the six categories: {c_rel:.2f} · sum of the six differences: {rm.tau.sum():+.2f} pp")
 pd.DataFrame(rows).set_index("how the carrier's possession ends (by 3 s)")"""))
 cells.append(code("""fig, axs = plt.subplots(1, 2, figsize=(13, 3.8), layout="constrained", gridspec_kw={"width_ratios": (1.25, 1)})
 ax = axs[0]
-cols = ["#d9d8d0", viz.ORANGE, viz.BLUE, "#9bbbe6", viz.INK, viz.GRAY]
-for y, (g, lab) in enumerate([(0, "turned"), (1, "facing (delays)")]):
+cols = ["#d9d8d0", viz.RED, viz.BLUE, "#9bbbe6", viz.INK, viz.GRAY]
+for y, (g, lab) in enumerate([(0, "runs back"), (1, "facing (delays)")]):
     left = 0
     for c, col in zip(duel.RELEASES, cols):
         w = 100 * (C[C.D == g].release == c).mean()
         ax.barh(y, w, left=left, color=col, height=0.55, label=c if y == 0 else None)
         if w > 4:
-            ax.text(left + w / 2, y, f"{w:.0f}", ha="center", va="center", fontsize=8, color="white" if col in (viz.INK, viz.BLUE, viz.ORANGE) else viz.INK)
+            ax.text(left + w / 2, y, f"{w:.0f}", ha="center", va="center", fontsize=8, color="white" if col in (viz.INK, viz.BLUE, viz.RED) else viz.INK)
         left += w
-ax.set_yticks([0, 1], ["turned", "facing (delays)"])
+ax.set_yticks([0, 1], ["runs back", "facing (delays)"])
 ax.set(xlim=(0, 100), xlabel="% of duels (raw)", title="how the first carrier's possession ends within 3 s")
 ax.legend(fontsize=7.5, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.25), frameon=False)
 ax = axs[1]
@@ -510,12 +510,12 @@ y = np.arange(len(duel.RELEASES))[::-1]
 r = rm.xs(3.0, level="t").loc[list(duel.RELEASES)]
 a = ra.xs(3.0, level="t").loc[list(duel.RELEASES)]
 ax.axvspan(-5, 5, color="#eeeeee", zorder=0); ax.axvline(0, color=viz.INK, lw=0.8)
-ax.hlines(y, r.joint_low, r.joint_high, color=viz.ORANGE, alpha=0.3, lw=7)
-ax.hlines(y, r.low, r.high, color=viz.ORANGE, lw=1.5)
-ax.scatter(r.tau, y, color=viz.ORANGE, s=40, zorder=3, label="with carrier speed")
+ax.hlines(y, r.joint_low, r.joint_high, color=viz.RED, alpha=0.3, lw=7)
+ax.hlines(y, r.low, r.high, color=viz.RED, lw=1.5)
+ax.scatter(r.tau, y, color=viz.RED, s=40, zorder=3, label="with carrier speed")
 ax.scatter(a.tau, y - 0.18, color=viz.GRAY, s=22, marker="D", zorder=3, label="without carrier speed")
 ax.set_yticks(y, list(duel.RELEASES), fontsize=8.5)
-ax.set(xlabel="facing − turned, percentage points (thick: joint band)", title="difference in the same context")
+ax.set(xlabel="facing − runs back, percentage points (thick: joint band)", title="difference in the same context")
 ax.legend(fontsize=7.5, loc="lower right")
 plt.show()"""))
 cells.append(md("""### The double-team and how the possession ends (all episodes together, descriptive)
@@ -524,17 +524,17 @@ cells.append(code("""dt = (R.t_double.notna() & (R.t_double < R.t_hold)).map({Tr
 tab = pd.crosstab(dt, R.release)[list(duel.RELEASES)]
 display((100 * tab.div(tab.sum(axis=1), axis=0)).round(1).assign(duels=tab.sum(axis=1)))"""))
 cells.append(md("""**Reading.**
-- **Where the earlier release goes.** Of the −10.7 points of "still on the ball", **+6.6 go to line-breaking passes played by the carrier himself** (5.3% of the turned duels, 10.8% of the facing ones), +3.8 to other completed passes, +1.2 to unsuccessful passes and +1.9 to other endings, while **possession lost goes down** (−2.8). The six differences sum to zero, as they must.
+- **Where the earlier release goes.** Of the −10.7 points of "still on the ball", **+6.6 go to line-breaking passes played by the carrier himself** (5.3% of the runs-back duels, 10.8% of the facing ones), +3.8 to other completed passes, +1.2 to unsuccessful passes and +1.9 to other endings, while **possession lost goes down** (−2.8). The six differences sum to zero, as they must.
 - **How solid.** The line-breaking pass excludes zero with the pointwise interval (+1.2 … +12.1) and just misses the joint band over the six categories (−0.6 … +13.7); without the carrier speed it is the same (+6.1). It is the same signal as "line broken" in section 7 (+7.2 points over the whole chain): most of it is the carrier's own pass.
 - **So the defence does not win the ball.** When the defender delays, the carrier is not dispossessed more often: if anything less (−2.8, not significant). What changes is that he releases the ball sooner and more often **through the lines**.
 - **The double-team and the line-breaking pass cannot be linked with these data.** In the descriptive table the double-teamed carriers break lines *less* often (3.8% against 8.1%), but this is mechanical: a carrier who passes through the lines early has no time to be double-teamed, and one who keeps the ball has more time to be. Whether the line-breaking passes of the facing duels come after a double-team, or in different duels, remains open.
 
-**Where the picture stands.** When the first defender delays instead of turning, in the same context: the attack does not gain fewer metres; a teammate reaches the carrier more often (robust to the joint correction); the carrier gets rid of the ball sooner (robust at 3 s, by a small margin), and more often with a pass that breaks a line (not robust to the joint correction). In football terms delaying looks like a **trade-off between help and space**: it brings a second defender onto the ball, but it does not stop the ball going through the lines. Exploratory analyses (sections 10–11) in two matches, associations, not causes."""))
+**Where the picture stands.** When the first defender delays instead of running back, in the same context: the attack does not gain fewer metres; a teammate reaches the carrier more often (robust to the joint correction); the carrier gets rid of the ball sooner (robust at 3 s, by a small margin), and more often with a pass that breaks a line (not robust to the joint correction). In football terms delaying looks like a **trade-off between help and space**: it brings a second defender onto the ball, but it does not stop the ball going through the lines. Exploratory analyses (sections 10–11) in two matches, associations, not causes."""))
 
 cells.append(md("""## 12. Added after the results: placebo and grid on the double-team
 *A check of a result already seen, written in the plan before computing it.* The double-team on the carrier is the only difference robust to the joint correction. Here it faces the same tests the metres faced in notebook 04 (§ 11–12), with the same reading rules.
 
-- **Placebo**: the facing/turned labels are shuffled 1,000 times **within the cells** of notebook 03 (distance × carrier speed × zone, context at −1 s) and the main estimate (H = 3 s, +13.9 points) is redone. If the difference were produced by the procedure or by the composition of the cells, the shuffled estimates would look like the true one.
+- **Placebo**: the facing / runs back labels are shuffled 1,000 times **within the cells** of notebook 03 (distance × carrier speed × zone, context at −1 s) and the main estimate (H = 3 s, +13.9 points) is redone. If the difference were produced by the procedure or by the composition of the cells, the shuffled estimates would look like the true one.
 - **Grid**: the same 1,215 combinations of thresholds and horizons as notebook 04 § 12, each with its own episodes and a standard error clustered by possession; and 200 placebo curves to see how many combinations come out significant by chance.
 - **Reading rule**: robust to the choices if at least **80%** of the combinations have the same sign **and** the share of significant combinations is above the **95th percentile** of the placebo curves."""))
 cells.append(code("""def cell_of(df, s="_pre"):
@@ -560,7 +560,7 @@ print(f"placebo: mean {plac.mean():+.2f} pp, standard deviation {plac.std():.2f}
 print(f"placebo estimates at least as far from zero as the true one: {np.sum(np.abs(plac) >= abs(tau_true))} of 1,000")
 fig, ax = plt.subplots(figsize=(7, 3.4), layout="constrained")
 ax.hist(plac, bins=40, color=viz.GRAY)
-ax.axvline(tau_true, color=viz.ORANGE, lw=2.2, label=f"true estimate ({tau_true:+.1f} pp)")
+ax.axvline(tau_true, color=viz.RED, lw=2.2, label=f"true estimate ({tau_true:+.1f} pp)")
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set(xlabel="double-team difference with shuffled labels (pp)", ylabel="replications", title="placebo: 1,000 shuffles within cells")
 ax.legend(fontsize=8)
@@ -596,7 +596,7 @@ for g, keys, d in SETS:
     for j, h in enumerate(HS):
         tau, se = stats.ols_cluster(Y[:, j], d, X, sub.poss.to_numpy())
         out.append({"thresholds": f"{g[0][0]:.0f}/{g[0][1]:.0f}", "window (s)": g[1] / 25, "speed": g[2], "angle": g[3],
-                    "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "turned": int((1 - d).sum())})
+                    "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "runs back": int((1 - d).sum())})
     PREP.append((X, sub, Y, d))
 SC = pd.DataFrame(out)
 SC["low"], SC["high"] = SC.tau - 1.96 * SC.se, SC.tau + 1.96 * SC.se
@@ -608,7 +608,7 @@ share_pos, share_sig = (SC.tau > 0).mean(), SC.significant.mean()
 print(f"{len(SC)} combinations · distinct episodes: {len(U)} · {time.time() - t0:.0f} s")
 print(f"main specification in the curve: {mainrow.tau:+.2f} pp, clustered CI {mainrow.low:+.2f} … {mainrow.high:+.2f} · "
       f"combinations with an estimate at least as large: {(SC.tau >= mainrow.tau).mean():.0%}")
-print(f"combinations with fewer than 30 in a group: {((SC.facing < 30) | (SC.turned < 30)).sum()}")
+print(f"combinations with fewer than 30 in a group: {((SC.facing < 30) | (SC['runs back'] < 30)).sum()}")
 print(f"positive estimates: {share_pos:.0%} · median {SC.tau.median():+.1f} pp (5th–95th percentile {SC.tau.quantile(0.05):+.1f} … {SC.tau.quantile(0.95):+.1f})")
 print(f"significant combinations: {SC.significant.sum()} of {len(SC)} ({share_sig:.1%}): positive {(SC.significant & (SC.tau > 0)).sum()}, negative {(SC.significant & (SC.tau < 0)).sum()}")"""))
 cells.append(code("""rng = np.random.default_rng(2028)
@@ -650,14 +650,14 @@ x = np.arange(len(SCs))
 fig = plt.figure(figsize=(15, 10), layout="constrained")
 gsp = fig.add_gridspec(2, 2, height_ratios=(1, 1.5), width_ratios=(5, 1))
 ax = fig.add_subplot(gsp[0, 0])
-colors = np.where(SCs.significant, viz.ORANGE, viz.GRAY)
+colors = np.where(SCs.significant, viz.RED, viz.GRAY)
 ax.axhspan(-5, 5, color="#eeeeee", zorder=0)
 ax.vlines(x, SCs.low, SCs.high, color=colors, lw=0.5, alpha=0.35)
 ax.scatter(x, SCs.tau, c=colors, s=5, zorder=3)
 mi = SCs.index[SCs["main"]][0]
 ax.scatter([mi], [SCs.tau[mi]], s=90, color=viz.INK, marker="D", zorder=5, label="main specification")
 ax.axhline(0, color=viz.INK, lw=0.8)
-ax.set(ylabel="double-team on the carrier,\\nfacing − turned (pp)", xlim=(-8, len(SCs) + 8), xticks=[],
+ax.set(ylabel="double-team on the carrier,\\nfacing − runs back (pp)", xlim=(-8, len(SCs) + 8), xticks=[],
        title="1,215 sorted estimates (orange = interval excluding zero; grey band = ±5 pp)")
 ax.title.set_size(10); ax.legend(frameon=False, fontsize=8, loc="upper left")
 ax2 = fig.add_subplot(gsp[1, 0], sharex=ax)
@@ -668,7 +668,7 @@ yrow, yt, yl = 0, [], []
 for dim, levels in dims:
     for lv in levels:
         sel = (SCs[dim] == lv).to_numpy() if dim == "thresholds" else np.isclose(SCs[dim].astype(float), float(lv))
-        ax2.scatter(x[sel], np.full(sel.sum(), yrow), s=3, marker="|", color=viz.ORANGE if lv == MAINV[dim] else viz.INK)
+        ax2.scatter(x[sel], np.full(sel.sum(), yrow), s=3, marker="|", color=viz.RED if lv == MAINV[dim] else viz.INK)
         yt.append(yrow); yl.append(f"{dim} = {lv}")
         yrow -= 1
     yrow -= 0.7
@@ -677,7 +677,7 @@ ax2.set_xlabel("the combinations, from the lowest to the highest estimate (in or
 ax3 = fig.add_subplot(gsp[:, 1])
 ax3.hist(100 * plac_sig, bins=20, color=viz.GRAY, orientation="horizontal")
 ax3.axhline(100 * p95, color=viz.INK, ls="--", lw=1, label="95th percentile of chance")
-ax3.axhline(100 * share_sig, color=viz.ORANGE, lw=2.5, label="true curve")
+ax3.axhline(100 * share_sig, color=viz.RED, lw=2.5, label="true curve")
 ax3.set(ylabel="% of significant combinations", xlabel="placebo curves", title="how many are significant by chance")
 ax3.title.set_size(10); ax3.legend(frameon=False, fontsize=8)
 plt.show()
@@ -694,7 +694,7 @@ cells.append(md("""**Reading.**
 - **Where it is weaker**: with the loosest body thresholds (45°/135°, median +6.5) and the shortest window (0.2 s, +7.3), i.e. when "facing the play" is defined most loosely; it is larger with the stricter thresholds (60°/120°: +11.4; 75°/105°: +12.0). The clearer the posture, the larger the difference. That is what one expects if the posture matters, but in two matches it is a description, not a proof."""))
 
 cells.append(md("""## 13. Added after the results: is the help already on its way?
-*A threat to the double-team result, noticed after it and written in the plan before computing this check.* A teammate is **already** engaging the carrier at the start in 43.9% of the facing duels against 26.5% of the turned ones. Defenders may delay **because** they see help coming, and then the double-team would not be produced by delaying. The model of section 7 removes the teammates already engaging, not those still **arriving**.
+*A threat to the double-team result, noticed after it and written in the plan before computing this check.* A teammate is **already** engaging the carrier at the start in 43.9% of the facing duels against 26.5% of the runs-back ones. Defenders may delay **because** they see help coming, and then the double-team would not be produced by delaying. The model of section 7 removes the teammates already engaging, not those still **arriving**.
 
 **Two new controls**, for the first defender's teammate **nearest to the carrier** (outfield, the first defender excluded), at −1 s: his **distance** from the carrier and his **closing speed** (how fast that distance shrank over the previous 0.4 s; positive = approaching). As a check, the same two measured at time zero, the latest moment before the group is decided (they may already contain part of the teammates' reaction). Code: `duel.nearest_mate`.
 
@@ -711,7 +711,7 @@ LAB2 = {"mate_dist_m1": "nearest teammate: distance from the carrier at −1 s (
         "mate_closing_0": "nearest teammate: closing speed at time zero (m/s)",
         "engaged_at_start": "a teammate already engaging the carrier at the start (share)"}
 print(f"episodes: {len(C2)} · missing: {int(C2[list(LAB2)].isna().sum().sum())}")
-pd.DataFrame({"facing (mean)": [g1[c].mean() for c in LAB2], "turned (mean)": [g0[c].mean() for c in LAB2],
+pd.DataFrame({"facing (mean)": [g1[c].mean() for c in LAB2], "runs back (mean)": [g0[c].mean() for c in LAB2],
               "SMD": [stats.smd(g1[c], g0[c]) for c in LAB2]}, index=list(LAB2.values())).round(2)"""))
 cells.append(code("""DBL = {"double": MEASURES["double"]}
 MODELS = {"model of section 7": [], "+ nearest teammate at −1 s": ["mate_dist_m1", "mate_closing_m1"],
@@ -732,13 +732,13 @@ t1 = NMR[("+ nearest teammate at −1 s", "with carrier speed")][0].loc["double"
 ok = (t1.loc[3.0].tau > 0) and (t1.loc[3.0].low > 0) and any(t1.loc[t].joint_low > 0 for t in (1.5, 2.0, 2.5, 3.0))
 print(f"reading rule: the double-team difference {'SURVIVES' if ok else 'does NOT survive'} the nearest teammate at −1 s")
 fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
-for (name, col, dx) in [("model of section 7", viz.GRAY, -0.04), ("+ nearest teammate at −1 s", viz.ORANGE, 0.0), ("+ nearest teammate at 0 s (check)", viz.INK, 0.04)]:
+for (name, col, dx) in [("model of section 7", viz.GRAY, -0.04), ("+ nearest teammate at −1 s", viz.RED, 0.0), ("+ nearest teammate at 0 s (check)", viz.INK, 0.04)]:
     m = NMR[(name, "with carrier speed")][0].loc["double"]
     t = m.index.to_numpy(float) + dx
     ax.vlines(t, m.low, m.high, color=col, lw=1.2)
     ax.plot(t, m.tau, color=col, lw=2, marker="o", ms=4, label=name)
 ax.axhspan(-5, 5, color="#eeeeee", zorder=0); ax.axhline(0, color=viz.INK, lw=0.8)
-ax.set(xlabel="seconds from the start of the episode", ylabel="facing − turned (pp)",
+ax.set(xlabel="seconds from the start of the episode", ylabel="facing − runs back (pp)",
        title="double-team on the carrier, with and without the nearest teammate (pointwise 95%)")
 ax.legend(fontsize=8, loc="upper left")
 plt.show()"""))
@@ -770,7 +770,7 @@ print(f"placebo: mean {plac_line.mean():+.2f} pp, standard deviation {plac_line.
 print(f"placebo estimates at least as far from zero as the true one: {np.sum(np.abs(plac_line) >= abs(tau_line))} of 1,000")
 fig, ax = plt.subplots(figsize=(7, 3.4), layout="constrained")
 ax.hist(plac_line, bins=40, color=viz.GRAY)
-ax.axvline(tau_line, color=viz.ORANGE, lw=2.2, label=f"true estimate ({tau_line:+.1f} pp)")
+ax.axvline(tau_line, color=viz.RED, lw=2.2, label=f"true estimate ({tau_line:+.1f} pp)")
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set(xlabel="line-broken difference with shuffled labels (pp)", ylabel="replications", title="placebo: 1,000 shuffles within cells")
 ax.legend(fontsize=8)
@@ -785,7 +785,7 @@ cells.append(code("""def grid_curve(cov, outcome):
         for j, h in enumerate(HS):
             tau, se = stats.ols_cluster(Y[:, j], d, X, sub.poss.to_numpy())
             out.append({"thresholds": f"{g[0][0]:.0f}/{g[0][1]:.0f}", "window (s)": g[1] / 25, "speed": g[2], "angle": g[3],
-                        "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "turned": int((1 - d).sum())})
+                        "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "runs back": int((1 - d).sum())})
         prep.append((X, sub, Y, d))
     sc = pd.DataFrame(out)
     sc["low"], sc["high"] = sc.tau - 1.96 * sc.se, sc.tau + 1.96 * sc.se
@@ -845,20 +845,20 @@ print("median estimate by body thresholds:", SL.groupby("thresholds").tau.median
 cells.append(code("""SLs = SL.sort_values("tau").reset_index(drop=True)
 x = np.arange(len(SLs))
 fig, (ax, ax3) = plt.subplots(1, 2, figsize=(15, 4.6), layout="constrained", gridspec_kw={"width_ratios": (5, 1)})
-colors = np.where(SLs.significant, viz.ORANGE, viz.GRAY)
+colors = np.where(SLs.significant, viz.RED, viz.GRAY)
 ax.axhspan(-5, 5, color="#eeeeee", zorder=0)
 ax.vlines(x, SLs.low, SLs.high, color=colors, lw=0.5, alpha=0.35)
 ax.scatter(x, SLs.tau, c=colors, s=5, zorder=3)
 mi = SLs.index[SLs["main"]][0]
 ax.scatter([mi], [SLs.tau[mi]], s=90, color=viz.INK, marker="D", zorder=5, label="main specification")
 ax.axhline(0, color=viz.INK, lw=0.8)
-ax.set(ylabel="line broken,\\nfacing − turned (pp)", xlim=(-8, len(SLs) + 8), xticks=[],
+ax.set(ylabel="line broken,\\nfacing − runs back (pp)", xlim=(-8, len(SLs) + 8), xticks=[],
        xlabel="the 1,215 combinations, from the lowest to the highest estimate",
        title="line broken: 1,215 sorted estimates (orange = interval excluding zero; grey band = ±5 pp)")
 ax.title.set_size(10); ax.legend(frameon=False, fontsize=8, loc="upper left")
 ax3.hist(100 * plac_sig_l, bins=20, color=viz.GRAY, orientation="horizontal")
 ax3.axhline(100 * p95_l, color=viz.INK, ls="--", lw=1, label="95th percentile of chance")
-ax3.axhline(100 * sig_l, color=viz.ORANGE, lw=2.5, label="true curve")
+ax3.axhline(100 * sig_l, color=viz.RED, lw=2.5, label="true curve")
 ax3.set(ylabel="% of significant combinations", xlabel="placebo curves", title="significant by chance")
 ax3.title.set_size(10); ax3.legend(frameon=False, fontsize=8)
 plt.show()"""))
@@ -886,7 +886,7 @@ for m in P:
         BOOTS[(m, v)] = (idx, est, boots)
 for m in P:
     Cm = C[C.match_id == m]
-    print(f"match {m}: {int(Cm.D.sum())} facing, {int((1 - Cm.D).sum())} turned, {Cm.poss.nunique()} possessions")
+    print(f"match {m}: {int(Cm.D.sum())} facing, {int((1 - Cm.D).sum())} runs back, {Cm.poss.nunique()} possessions")
 fmt = lambda u, x: f"{x:+.2f}" if u == "m" else f"{x:+.1f}"
 rows = []
 for v in VERSIONS:
@@ -913,9 +913,9 @@ cells.append(code("""Ct = C.merge(K[["key", "team_id"]], on="key")
 rows = []
 for (m, tm), g in Ct.groupby(["match_id", "team_id"]):
     f1, f0 = g[g.D == 1], g[g.D == 0]
-    rows.append({"match": m, "defending team": match.teams(m).get(tm, tm), "facing": len(f1), "turned": len(f0),
-                 "double-team by 3 s, facing (%)": 100 * (f1.t_double <= 3).mean(), "double-team by 3 s, turned (%)": 100 * (f0.t_double <= 3).mean(),
-                 "line broken by 3 s, facing (%)": 100 * (f1.t_line <= 3).mean(), "line broken by 3 s, turned (%)": 100 * (f0.t_line <= 3).mean()})
+    rows.append({"match": m, "defending team": match.teams(m).get(tm, tm), "facing": len(f1), "runs back": len(f0),
+                 "double-team by 3 s, facing (%)": 100 * (f1.t_double <= 3).mean(), "double-team by 3 s, runs back (%)": 100 * (f0.t_double <= 3).mean(),
+                 "line broken by 3 s, facing (%)": 100 * (f1.t_line <= 3).mean(), "line broken by 3 s, runs back (%)": 100 * (f0.t_line <= 3).mean()})
 pd.DataFrame(rows).set_index(["match", "defending team"]).round(1)"""))
 cells.append(md("""**Reading.**
 - **Double-team: same direction in both matches.** +11.1 points in match 1925299 and +17.1 in match 1996435 (pooled +13.9). The difference between the matches (−6.0, from −25.7 to +12.6) is compatible with zero. With half the episodes, the interval includes zero in the first match (−1.8 … +23.5) and excludes it in the second; at 2 s the pattern is the same (+11.1 and +18.4). The result is not carried by a single match.

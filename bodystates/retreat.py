@@ -13,7 +13,7 @@ Definitions (pose clock, 25 fps):
 * **episode**: consecutive frames with the same possession, the same first
   defender, retreating, at least ``MIN_FRAMES`` long.
 * **group** of an episode, from the body state (:mod:`bodystates.states`) in its
-  first ``CLASSIFY_FRAMES``: ``turned`` (running with the chest where he runs,
+  first ``CLASSIFY_FRAMES``: ``runs back`` (running with the chest where he runs,
   ``move == forward``) or ``facing`` (facing the play: ``sideways`` or ``backward``).
   The majority of the known states decides; episodes with fewer than
   ``MIN_KNOWN`` known states in that window are ``unknown``.
@@ -175,7 +175,7 @@ def episodes(match_id: int, *, side: float = states.SIDE_DEG, back: float = stat
         if len(known) < min_known:
             group = states.UNKNOWN
         else:
-            group = "turned" if (known == "forward").mean() > 0.5 else "facing"
+            group = "runs back" if (known == "forward").mean() > 0.5 else "facing"
         s = g.iloc[0]
         rows.append({
             "key": f"{match_id}:{int(s.player_id)}:{int(s.frame)}", "match_id": match_id,

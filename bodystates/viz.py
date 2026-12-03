@@ -17,8 +17,8 @@ from matplotlib.patches import Circle
 from . import match, pose
 from .geometry import angdiff, circular_mean
 
-ORANGE, GRAY, BLUE = "#eb6834", "#898781", "#2a78d6"
-INK, MUTED, LINE, GRID = "#0b0b0b", "#52514e", "#c3c2b7", "#e1e0d9"
+RED, GRAY, BLUE = "#c8323c", "#898781", "#2a78d6"        # defending team / facing the play: red; attacking team: blue
+INK, MUTED, LINE, GRID = "#0b0b0b", "#51555b", "#c3c6cc", "#e2e4e8"
 POSE_FPS = 25
 
 
@@ -83,7 +83,7 @@ TOP_SEGMENTS = (("lShoulder", "rShoulder", 3.0), ("lHip", "rHip", 1.6), ("lEar",
 
 
 def body_panel(ax, match_id: int, player_id: int, first: int, last: int, *, attacking_team: int,
-               period: int, every: int = 5, focus_color: str = ORANGE, show_head: bool = False,
+               period: int, every: int = 5, focus_color: str = RED, show_head: bool = False,
                arrows: bool = True, title: str | None = None) -> None:
     """One player's movement between two frames with chest and run every `every` frames.
 
@@ -110,7 +110,7 @@ def body_panel(ax, match_id: int, player_id: int, first: int, last: int, *, atta
     for s in (path.iloc[::every].itertuples() if arrows else ()):
         p = np.array([s.x, s.y])
         if not np.isnan(s.torso):
-            _arrow(ax, p, _flip(s.torso, sign), 1.5, ORANGE, lw=1.6)
+            _arrow(ax, p, _flip(s.torso, sign), 1.5, RED, lw=1.6)
         if show_head and not np.isnan(s.head):
             _arrow(ax, p, _flip(s.head, sign), 1.5, HEAD, lw=1.2)
         if not np.isnan(s.run_deg) and s.run_speed >= 1:
@@ -119,7 +119,7 @@ def body_panel(ax, match_id: int, player_id: int, first: int, last: int, *, atta
     fr = match.pose_frames(match_id)
     holder = fr.possession_player_id.get(last, -1)
     attackers, others = now[now.team_id == attacking_team], now[now.team_id != attacking_team]
-    for df, color in ((attackers[attackers.player_id != holder], GRAY), (others, ORANGE),
+    for df, color in ((attackers[attackers.player_id != holder], GRAY), (others, RED),
                       (attackers[attackers.player_id == holder], BLUE)):
         if len(df):
             ax.scatter(df.x, df.y, s=60, color=color, alpha=np.where(df.detected, 1.0, 0.45), lw=0, zorder=3)
@@ -137,7 +137,7 @@ def body_panel(ax, match_id: int, player_id: int, first: int, last: int, *, atta
 
 
 RUN = BLUE          # where a player runs, in the compass views (distinct from every black element)
-SHOULDERS = "#bdbcb4"
+SHOULDERS = "#bcc0c6"
 
 
 def compass(ax, joints: dict, *, sign: int = 1, ball_xy=None, run_deg: float = np.nan,
@@ -166,7 +166,7 @@ def compass(ax, joints: dict, *, sign: int = 1, ball_xy=None, run_deg: float = n
         ax.plot([0, 1.25 * d[0]], [0, 1.25 * d[1]], color=MUTED, lw=1.5, ls=":", zorder=1)
         ax.scatter([1.25 * d[0]], [1.25 * d[1]], s=40, color="white", edgecolors=INK, lw=1, zorder=4)
         ax.text(1.25 * d[0], 1.25 * d[1] - 0.22, "ball", fontsize=8, color=MUTED, ha="center", va="center")
-    arrows = {"chest": (torso, ORANGE, 2.6, "chest"), "head": (head, HEAD, 2.6, "head"),
+    arrows = {"chest": (torso, RED, 2.6, "chest"), "head": (head, HEAD, 2.6, "head"),
               "run": (run_deg, RUN, 2.2, "run")}
     for name in show:
         angle, color, lw, label = arrows[name]
@@ -217,11 +217,11 @@ def frame_snapshot(ax, match_id: int, frame: int, *, attacking_team: int, focus:
     draw_pitch(ax, *match.pitch_size(match_id))
     for p in near.itertuples():
         defender = p.team_id != attacking_team
-        ax.scatter([p.x], [p.y], s=90, color=ORANGE if defender else GRAY, zorder=3)
+        ax.scatter([p.x], [p.y], s=90, color=RED if defender else GRAY, zorder=3)
         if not np.isnan(p.run_deg) and p.run_speed >= 1:
             _arrow(ax, np.array([p.x, p.y]), p.run_deg, max(0.5 * p.run_speed, 1.2), INK, lw=1.3)
         if show_chest and defender and not np.isnan(p.torso):
-            _arrow(ax, np.array([p.x, p.y]), _flip(p.torso, sign), 2.2, ORANGE, lw=2.2)
+            _arrow(ax, np.array([p.x, p.y]), _flip(p.torso, sign), 2.2, RED, lw=2.2)
     if focus is not None and focus in set(near.player_id):
         f = near[near.player_id == focus]
         ax.scatter(f.x, f.y, s=260, facecolors="none", edgecolors=INK, lw=1.2, zorder=3)
@@ -255,13 +255,13 @@ def filmstrip(axs, records: dict, states_df: pd.DataFrame, match_id: int, player
             ax.set_title(f"{label}\nno pose", fontsize=8)
 
 
-def body_legend(fig, focus_color: str = ORANGE, loc: str = "outside lower center", show_head: bool = False,
+def body_legend(fig, focus_color: str = RED, loc: str = "outside lower center", show_head: bool = False,
                 **kwargs) -> None:
     """Legend for :func:`body_panel` figures (needs ``layout="constrained"``)."""
     handles = [
         Line2D([], [], color=focus_color, lw=1.6, label="path of the player in focus"),
         Line2D([], [], ls="", marker="o", ms=10, mfc="none", mec=INK, label="player in focus (at the end)"),
-        Line2D([], [], color=ORANGE, lw=1.6, marker=">", ms=5, label="where the chest points"),
+        Line2D([], [], color=RED, lw=1.6, marker=">", ms=5, label="where the chest points"),
         *([Line2D([], [], color=HEAD, lw=1.2, marker=">", ms=5, label="where the head points")] if show_head else []),
         Line2D([], [], color=INK, lw=1.0, marker=">", ms=5, label="where he runs"),
         Line2D([], [], ls="", marker="o", ms=7, color=BLUE, label="ball carrier"),
@@ -289,14 +289,14 @@ def chain_panel(ax, o, *, length: float = 105.0, width: float = 68.0, title: str
         pts += [(xa, ya), (xb, yb)]
     ax.scatter([o.xd], [o.yd], marker="s", s=60, color=GRAY, zorder=4)
     ax.scatter([o.x0], [o.y0], s=90, color=INK, zorder=5)
-    ax.scatter([o.x1], [o.y1], marker="*", s=220, color=ORANGE, ec=INK, lw=0.6, zorder=6)
+    ax.scatter([o.x1], [o.y1], marker="*", s=220, color=RED, ec=INK, lw=0.6, zorder=6)
     _zoom(ax, [np.array(pts)], margin=5, min_hw=12, min_hh=8)
     y_lo = ax.get_ylim()[0] + 1.5
-    ax.annotate("", xy=(o.x1, y_lo), xytext=(o.x0, y_lo), arrowprops=dict(arrowstyle="<->", color=ORANGE, lw=1.6))
+    ax.annotate("", xy=(o.x1, y_lo), xytext=(o.x0, y_lo), arrowprops=dict(arrowstyle="<->", color=RED, lw=1.6))
     for x in (o.x0, o.x1):
-        ax.plot([x, x], [y_lo, ax.get_ylim()[1]], color=ORANGE, lw=0.6, ls=":")
+        ax.plot([x, x], [y_lo, ax.get_ylim()[1]], color=RED, lw=0.6, ls=":")
     ax.text((o.x0 + o.x1) / 2, y_lo + 0.8, f"{o.gain_m:+.1f} m", ha="center", va="bottom", fontsize=10,
-            color=ORANGE, fontweight="bold")
+            color=RED, fontweight="bold")
     ax.set_title(title or "", fontsize=9, loc="left")
 
 
@@ -323,13 +323,13 @@ def duel_panel(ax, o, d, *, length: float = 105.0, width: float = 68.0, horizon_
         prev = (xb, yb)
         pts += [(xa, ya), (xb, yb)]
     px, py = d.path_d
-    ax.plot(px, py, color=ORANGE, lw=1.6, zorder=3)
-    ax.scatter([px[0]], [py[0]], marker="s", s=55, color=ORANGE, zorder=5)
+    ax.plot(px, py, color=RED, lw=1.6, zorder=3)
+    ax.scatter([px[0]], [py[0]], marker="s", s=55, color=RED, zorder=5)
     pts += list(zip(px, py))
     mates = np.array(d.mates_end, dtype=float) if isinstance(d.mates_end, list) else np.empty((0, 3))
     if len(mates):
-        ax.scatter(mates[:, 0], mates[:, 1], s=34, facecolors=np.where(mates[:, 2] > 0, ORANGE, "white"),
-                   edgecolors=ORANGE, lw=1.2, zorder=3)
+        ax.scatter(mates[:, 0], mates[:, 1], s=34, facecolors=np.where(mates[:, 2] > 0, RED, "white"),
+                   edgecolors=RED, lw=1.2, zorder=3)
         pts += [tuple(r[:2]) for r in mates]
     bx, by = d.ball_end
     ax.axvline(bx, color=MUTED, lw=0.8, ls=":", zorder=1)

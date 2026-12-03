@@ -11,7 +11,7 @@ cells = []
 
 cells.append(md("""# 09 · Can tracking alone recognise the choice? (feasibility)
 
-**Why.** Everything so far rests on the two matches with pose. The other 18 matches of the open data have tracking and events but no pose. If the defender's choice (facing the play or turned) can be recognised **from positions alone**, the findings can be checked on those 18 matches, on data that played no part in finding them.
+**Why.** Everything so far rests on the two matches with pose. The other 18 matches of the open data have tracking and events but no pose. If the defender's choice (facing the play or runs back) can be recognised **from positions alone**, the findings can be checked on those 18 matches, on data that played no part in finding them.
 
 **This notebook only tests whether that is possible.** The plan (`docs/PLAN_3B.md`, part three) was written before computing. The labels come from the pose (the 541 episodes of the main specification); the model sees only what tracking gives: positions over time and the player's position group. No outcome of the duel is used.
 
@@ -38,7 +38,7 @@ K = EP[EP.group != "unknown"].copy()
 K["y"] = (K.group == "facing").astype(int)
 F = pd.concat([ft.features(m, K[K.match_id == m]) for m in P], ignore_index=True)
 D = K[["key", "match_id", "y"]].merge(F, on="key")
-print(f"episodes: {len(D)} ({D.y.sum()} facing, {(1 - D.y).sum()} turned) · missing feature values: {int(D[ft.FEATURES].isna().sum().sum())}")
+print(f"episodes: {len(D)} ({D.y.sum()} facing, {(1 - D.y).sum()} runs back) · missing feature values: {int(D[ft.FEATURES].isna().sum().sum())}")
 for m in P:
     print(f"  match {m}: {int((D.match_id == m).sum())} episodes, {D[D.match_id == m].y.mean():.0%} facing")"""))
 
@@ -51,7 +51,7 @@ cells.append(code("""LABEL = {"speed_post": "defender speed, 0–0.4 s (m/s)", "
          "closing": "change of the defender–carrier distance (m/s)", "goal_dist": "distance from his own goal (m)", "abs_y": "distance from the middle (|y|, m)",
          "central_defender": "central defender (share)", "full_back": "full back (share)", "midfielder": "midfielder (share)"}
 g1, g0 = D[D.y == 1], D[D.y == 0]
-pd.DataFrame({"facing (mean)": g1[ft.FEATURES].mean(), "turned (mean)": g0[ft.FEATURES].mean(),
+pd.DataFrame({"facing (mean)": g1[ft.FEATURES].mean(), "runs back (mean)": g0[ft.FEATURES].mean(),
               "SMD": [stats.smd(g1[c], g0[c]) for c in ft.FEATURES]}).rename(index=LABEL).round(2)"""))
 
 cells.append(md("""## 2. Train on one match, test on the other
@@ -95,25 +95,25 @@ for m in P:
     D.loc[D.match_id == m, "p_out"] = PRED[m]          # each episode predicted by the model trained on the OTHER match
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.6), layout="constrained")
 ax = axs[0]
-for m, col in zip(P, [viz.ORANGE, viz.INK]):
+for m, col in zip(P, [viz.RED, viz.INK]):
     s = D[D.match_id == m]
     y, p = s.y.to_numpy(bool), s.p_out.to_numpy()
     th = np.r_[np.inf, np.sort(np.unique(p))[::-1], -np.inf]
     tpr = [(p[y] >= t).mean() for t in th]; fpr = [(p[~y] >= t).mean() for t in th]
     ax.plot(fpr, tpr, color=col, lw=2, label=f"tested on {m} (AUC {stats.auc(y, p):.2f})")
 ax.plot([0, 1], [0, 1], color=viz.GRAY, ls=":", lw=1)
-ax.set(xlabel="turned predicted as facing (false positive rate)", ylabel="facing recognised (true positive rate)", title="ROC, out of match")
+ax.set(xlabel="runs back predicted as facing (false positive rate)", ylabel="facing recognised (true positive rate)", title="ROC, out of match")
 ax.legend(fontsize=8, loc="lower right")
 ax = axs[1]
 bins = pd.qcut(D.p_out, 10, duplicates="drop")
 cal = D.groupby(bins, observed=True).agg(pred=("p_out", "mean"), obs=("y", "mean"), n=("y", "size"))
 ax.plot([0, 1], [0, 1], color=viz.GRAY, ls=":", lw=1)
-ax.plot(cal.pred, cal.obs, color=viz.ORANGE, marker="o", lw=2)
+ax.plot(cal.pred, cal.obs, color=viz.RED, marker="o", lw=2)
 ax.set(xlabel="predicted probability of facing (out of match)", ylabel="observed share facing", title="calibration, by tenths of prediction",
        xlim=(0, 1), ylim=(0, 1))
 plt.show()
 cal.round(2)"""))
-cells.append(md("""**Reading.** The rule of the plan is met: out of match the AUC is 0.91 (tested on 1996435) and 0.85 (tested on 1925299), and sensitivity + specificity − 1 is 0.51 and 0.48. At the threshold 83% and 78% of the episodes are classified correctly; turned defenders are recognised well (specificity 0.95 and 0.82), facing ones about six times out of ten (sensitivity 0.57 and 0.66). The defender's speed alone already gives an AUC of 0.84 in both directions: the full model adds something in one direction (0.91), little in the other.
+cells.append(md("""**Reading.** The rule of the plan is met: out of match the AUC is 0.91 (tested on 1996435) and 0.85 (tested on 1925299), and sensitivity + specificity − 1 is 0.51 and 0.48. At the threshold 83% and 78% of the episodes are classified correctly; defenders who run back are recognised well (specificity 0.95 and 0.82), facing ones about six times out of ten (sensitivity 0.57 and 0.66). The defender's speed alone already gives an AUC of 0.84 in both directions: the full model adds something in one direction (0.91), little in the other.
 
 **Calibration**: the out-of-match probabilities are too extreme. Where the model says 94%, 78% are facing; where it says 11%, 28% are. The model is over-confident, as expected with 16 features fitted on about 270 episodes. A replication would use the classification and correct for its errors, not the probabilities as they are."""))
 
@@ -122,12 +122,12 @@ The model fitted on both matches together (for description only; the validation 
 cells.append(code("""both = fit(D, ft.FEATURES)
 coef = pd.Series(both["b"][1:], index=[LABEL[c] for c in ft.FEATURES]).sort_values()
 fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
-ax.barh(coef.index, coef.values, color=np.where(coef.values > 0, viz.ORANGE, viz.GRAY))
+ax.barh(coef.index, coef.values, color=np.where(coef.values > 0, viz.RED, viz.GRAY))
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set(xlabel="coefficient (log-odds of facing per standard deviation)", title="what pushes towards 'facing the play'")
 ax.tick_params(axis="y", labelsize=8)
 plt.show()"""))
-cells.append(md("""**Reading.** Two things separate the two ways of retreating, and both make football sense. A defender facing the play moves **away from the carrier along the line between them** (angle of the run to that line: 47° on average against 97° for turned defenders), keeping him in front; a turned defender runs across that line, towards the space he is covering. And the facing defender is **slower** (2.7 against 4.2 m/s): backpedalling or sliding is slower than running. Central defenders and a slightly bending path also point towards facing."""))
+cells.append(md("""**Reading.** Two things separate the two ways of retreating, and both make football sense. A defender facing the play moves **away from the carrier along the line between them** (angle of the run to that line: 47° on average against 97° for defenders who run back), keeping him in front; a defender who runs back runs across that line, towards the space he is covering. And the facing defender is **slower** (2.7 against 4.2 m/s): backpedalling or sliding is slower than running. Central defenders and a slightly bending path also point towards facing."""))
 
 cells.append(md("""## 4. Where it makes mistakes
 Out-of-match predictions at the plan's threshold, by the defender's speed."""))
@@ -138,7 +138,7 @@ err = D.groupby("speed band", observed=True).agg(episodes=("y", "size"), facing_
                                                facing_recognised=("pred", lambda s: s[D.loc[s.index, "y"] == 1].mean()),
                                                turned_recognised=("pred", lambda s: 1 - s[D.loc[s.index, "y"] == 0].mean()))
 (100 * err.drop(columns="episodes")).round(0).assign(episodes=err.episodes)"""))
-cells.append(md("""**Reading.** The mistakes follow speed. Below 2 m/s the model calls almost everyone facing (78%), so it misses most of the slow turned defenders (32% recognised); above 4 m/s it calls almost everyone turned, so it misses most of the fast facing defenders (20% recognised). Between 2 and 4 m/s it does better both ways. This matters for a replication: the predicted label is partly "retreating slowly" rather than "facing the play". If slowness itself, and not the posture, went with more double-teams, a replication with the predicted label would mix the two.
+cells.append(md("""**Reading.** The mistakes follow speed. Below 2 m/s the model calls almost everyone facing (78%), so it misses most of the slow defenders who run back (32% recognised); above 4 m/s it puts almost everyone in the runs-back group, so it misses most of the fast facing defenders (20% recognised). Between 2 and 4 m/s it does better both ways. This matters for a replication: the predicted label is partly "retreating slowly" rather than "facing the play". If slowness itself, and not the posture, went with more double-teams, a replication with the predicted label would mix the two.
 
 ## Verdict
 **Feasible by the rule of the plan.** Before using the 18 matches, one check is needed, in the two pose matches where both labels exist: does the comparison of notebook 05 give the expected result when it uses the *predicted* label (out of match) instead of the true one? A difference of +10 points should appear shrunk by about half; a very different number would mean that the predicted label measures something else. That is the bridge check of section 5.
@@ -223,7 +223,7 @@ d3 = BR[(BR.version == "with carrier speed") & (BR.measure == "double-team on th
 print(f"reading rule (double-team at 3 s, with carrier speed): same sign {d3._same_sign}, gap interval includes zero {d3._gap_ok} → "
       f"{'the predicted label MEASURES THE RIGHT THING' if (d3._same_sign and d3._gap_ok) else 'the predicted label does NOT reproduce the posture result'}")"""))
 cells.append(md("""**Reading.**
-- The predicted groups are about two-thirds pure on the "facing" side (PPV 0.66) and 86% pure on the "turned" side (NPV 0.86): f = 0.52, so a true difference should appear about halved.
+- The predicted groups are about two-thirds pure on the "facing" side (PPV 0.66) and 86% pure on the "runs back" side (NPV 0.86): f = 0.52, so a true difference should appear about halved.
 - **Double-team**: with the true label +13.9 points at 3 s; with the predicted label **+5.6**, close to the expected +7.2 (gap −1.6, from −9.5 to +6.5); at 2 s +9.2 against an expected +7.6. **Reading rule met**: same sign, and the interval of the gap includes zero. Using all 579 episodes, as a replication would, gives the same (+6.2 at 3 s, +9.8 at 2 s).
 - **Line-breaking passes and metres** behave the same way: line broken +3.4 against an expected +3.7; metres around zero.
 - There is no sign that the predicted label overstates the result. If "retreating slowly" carried more double-teams than the posture does, the predicted-label estimates would sit above f × the true ones; they sit around them, slightly below at 3 s.
@@ -277,7 +277,7 @@ for var in ["carrier speed at −1 s", "distance at −1 s", "zone"]:
     for lv, s in L_.groupby(var, observed=True):
         fa, tu = s[s.y_true == 1], s[s.y_true == 0]
         out.append({"situation": var, "level": lv, "facing": len(fa), "facing recognised (%)": 100 * fa.y_pred.mean() if len(fa) else np.nan,
-                    "turned": len(tu), "turned recognised (%)": 100 * (1 - tu.y_pred.mean()) if len(tu) else np.nan,
+                    "runs back": len(tu), "runs back recognised (%)": 100 * (1 - tu.y_pred.mean()) if len(tu) else np.nan,
                     "f": factor(s)[2] if s.y_pred.nunique() == 2 else np.nan})
 pd.DataFrame(out).set_index(["situation", "level"]).round(2)"""))
 cells.append(code("""# (d) how often would a difference of the expected size be seen on the 18 matches?
@@ -299,15 +299,15 @@ pd.DataFrame(rows).pivot(index="true difference (points)", columns="f", values="
 cells.append(md("""**Reading.**
 - **(a) The shrinking factor is not stable from match to match**: 0.43 when testing on 1925299, 0.66 when testing on 1996435 (pooled 0.52, bootstrap interval 0.42–0.61). The reason is the threshold: it reproduces the share of facing of the training match, so where the true share differs (24% against 30%) the model over-predicts facing in one match (29%, PPV 0.54) and under-predicts it in the other (21%, PPV 0.82). The **direction** of a difference survives either way; its **size** on new matches could only be corrected roughly (dividing by a factor between about 0.4 and 0.65).
 - **(b) A simpler model does better.** Speed plus the angle of the run to the carrier line (2 features) gives an out-of-match AUC of 0.93 and 0.87 and f = 0.58, at least as good as the 16-feature model (0.91, 0.85, f = 0.52). Speed alone gives 0.84 both ways. With so few episodes, the 2-feature model is the safer one to carry to other matches.
-- **(c) The mistakes depend little on the situation.** Facing defenders are recognised 57–71% of the time and turned ones 83–94% in every band of carrier speed, distance and zone; f goes from 0.45 (slow carriers) to 0.65 (fast carriers). The comparison controls for the situation, so this changes how much the difference shrinks in each situation, not its direction.
+- **(c) The mistakes depend little on the situation.** Facing defenders are recognised 57–71% of the time and runs-back ones 83–94% in every band of carrier speed, distance and zone; f goes from 0.45 (slow carriers) to 0.65 (fast carriers). The comparison controls for the situation, so this changes how much the difference shrinks in each situation, not its direction.
 - **(d) Power.** On these two matches the predicted-label estimate has a standard error of 4.5 points; with about 5,200 episodes (18 matches, if they give as many episodes as these two) it would be about 1.5. A true difference of 10 points (the typical value of the grid in notebook 05) would be seen 82–99% of the time depending on f; a true difference of 6 points only 41–76% of the time.
 
 **Can it be estimated?** The **direction** of the double-team difference, yes, with good power if the true difference is around 10 points. Its **size** only roughly, because the shrinking factor itself changes between matches. Two things should be settled before the 18 matches: (1) use the simpler 2-feature model, decided now on classification alone, and repeat the bridge check with it; (2) check that the features computed from the raw tracking (10 frames per second) match those computed here from the positions in the pose files, by downloading the tracking of these two matches."""))
 
 cells.append(md("""## 7. Decision: the replication on the other 18 matches is not pursued
 *27 November 2026.* The checks above show what tracking alone can and cannot do:
-- it recognises the defender who **runs turned** well (83–95% out of match), but only about **6 in 10** of those who **face the attacker** (57–66%), and far fewer when they retreat fast (43% at 3–4 m/s, 20% above 4 m/s);
-- the predicted "facing" group is therefore mostly "retreating slowly, in line with the carrier", and one in three of its members is in fact turned;
+- it recognises the defender who **runs back** well (83–95% out of match), but only about **6 in 10** of those who **face the attacker** (57–66%), and far fewer when they retreat fast (43% at 3–4 m/s, 20% above 4 m/s);
+- the predicted "facing" group is therefore mostly "retreating slowly, in line with the carrier", and one in three of its members in fact runs back;
 - the shrinking factor changes between matches (0.43 and 0.66).
 
 A replication with the predicted label could say whether a similar **movement** goes with more double-teams, but it could not separate the posture from retreating slowly, and it could not estimate the size of the difference. It would not confirm the result on the posture, so it is not pursued.

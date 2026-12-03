@@ -1,4 +1,4 @@
-"""Recognising the retreating defender's choice (facing the play or turned) from positions alone.
+"""Recognising the retreating defender's choice (facing the play or runs back) from positions alone.
 
 Part three of ``docs/PLAN_3B.md``. The features use only what tracking data give:
 positions of the players over time and their position group. They are computed

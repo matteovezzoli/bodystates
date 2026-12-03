@@ -9,9 +9,9 @@ nb.metadata = {"kernelspec": {"display_name": "Python 3 (.venv)", "language": "p
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = []
 
-cells.append(md("""# 04 · Delay or turn: **the effect** (part 3b)
+cells.append(md("""# 04 · Delay or run back: **the effect** (part 3b)
 
-**The question.** When the first defender retreats in front of the ball carrier, is staying **facing the play** (delaying) instead of **turning and running** associated with a **slower** attack in the following seconds, in similar situations?
+**The question.** When the first defender retreats in front of the ball carrier, is staying **facing the play** (delaying) instead of **running back** associated with a **slower** attack in the following seconds, in similar situations?
 
 The plan was written and approved **before** looking at the data: `docs/PLAN_3B.md`. Order of work:
 1. ~~grid of choices and reading rule~~ (plan);
@@ -19,7 +19,7 @@ The plan was written and approved **before** looking at the data: `docs/PLAN_3B.
 3. ~~duel duration → horizon H~~ (sections 2–3);
 4. outcomes, controls, placebo, specification curve (sections 6–13).
 
-Sections 1–5 do not use any outcome: they only look at how long a duel lasts and at the thresholds of the plan, on all episodes together, without separating defenders who delay from those who turn."""))
+Sections 1–5 do not use any outcome: they only look at how long a duel lasts and at the thresholds of the plan, on all episodes together, without separating defenders who delay from those who run back."""))
 
 cells.append(code("""import sys
 from pathlib import Path
@@ -81,8 +81,8 @@ cells.append(code("""fig, axs = plt.subplots(1, 2, figsize=(12, 4.2), layout="co
 ax = axs[0]
 ax.hist(E.duel_s.clip(upper=8), bins=np.arange(0, 8.25, 0.25), color=viz.BLUE, alpha=0.8)
 p75 = E.duel_s.quantile(0.75)
-ax.axvline(p75, color=viz.ORANGE, lw=2)
-ax.text(p75 + 0.1, ax.get_ylim()[1] * 0.9, f"75th percentile\\n{p75:.2f} s", color=viz.ORANGE, fontsize=9)
+ax.axvline(p75, color=viz.RED, lw=2)
+ax.text(p75 + 0.1, ax.get_ylim()[1] * 0.9, f"75th percentile\\n{p75:.2f} s", color=viz.RED, fontsize=9)
 ax.set(xlabel="seconds from the start of the episode until the carrier releases the ball (8+ s at the end)",
        ylabel="episodes", title="how long a duel lasts")
 ax.xaxis.label.set_size(8)
@@ -90,21 +90,21 @@ ax.xaxis.label.set_size(8)
 # examples: 12 episodes drawn at random
 ax = axs[1]
 ex = E.sample(12, random_state=11).sort_values("duel_s").reset_index(drop=True)
-col = {"pass": viz.BLUE, "possession lost": viz.ORANGE, "shot": "#2f7d4f", "clearance": viz.GRAY,
+col = {"pass": viz.BLUE, "possession lost": viz.RED, "shot": "#2f7d4f", "clearance": viz.GRAY,
        "foul suffered": viz.GRAY, "not given": viz.GRAY}
 for i, r in ex.iterrows():
     ax.barh(i, r.duel_s, color="#dcdbd3", height=0.6)
     ax.barh(i, r.seconds, color=viz.INK, height=0.25)
     ax.scatter(r.duel_s, i, color=col[r.end_label], s=40, zorder=3)
     ax.text(r.duel_s + 0.1, i, r.end_label, va="center", fontsize=8, color=col[r.end_label])
-ax.axvline(3, color=viz.ORANGE, lw=1, ls="--")
+ax.axvline(3, color=viz.RED, lw=1, ls="--")
 ax.set_yticks(range(len(ex)), [f"{r.defender} ({r.role})" for r in ex.itertuples()], fontsize=8)
 ax.set(xlabel="seconds from the start of the episode", xlim=(0, max(6, ex.duel_s.max() + 1.2)),
        title="12 random duels: black bar = the defender retreats · end = the carrier releases the ball")
 ax.title.set_size(9)
 plt.show()"""))
 
-cells.append(md("""**Reading.** A duel lasts a median of just under 2 seconds (1.88 s). The first defender retreats for a median of 1 s (black bar) and the carrier releases the ball a median of half a second after the retreat ends: in two duels out of three the defender retreats for at least half of the duel. One in five ends within 1 s, one in four lasts more than 3 s. Almost four duels out of five end with a **pass**; about one in seven with **possession lost**, few with a shot. (These numbers are on all episodes together: they say nothing about who delays and who turns.)"""))
+cells.append(md("""**Reading.** A duel lasts a median of just under 2 seconds (1.88 s). The first defender retreats for a median of 1 s (black bar) and the carrier releases the ball a median of half a second after the retreat ends: in two duels out of three the defender retreats for at least half of the duel. One in five ends within 1 s, one in four lasts more than 3 s. Almost four duels out of five end with a **pass**; about one in seven with **possession lost**, few with a shot. (These numbers are on all episodes together: they say nothing about who delays and who runs back.)"""))
 
 cells.append(md("""## 3. The horizon H
 **Rule (from the plan):** the 75th percentile of the duration of the duels, rounded to the half second and bounded between 1 and 3 s. The horizon thus covers three duels out of four until their end."""))
@@ -124,7 +124,7 @@ What it means in practice: the main outcome looks at **the 3 seconds from the st
 **The main specification is now complete:** 60°/120°, 0.4 s, 1.5 m/s, 60°, 15 m, **H = 3 s**."""))
 
 cells.append(md("""## 4. The thresholds of the plan, one by one
-Before computing any outcome, we re-checked **all** the thresholds of the plan with new analyses. The rules of the plan still hold: **no outcome** is computed here, and there is no comparison between defenders who delay and those who turn on what happens next. We only look at the data that define the episodes: angles, speeds, distances, durations, pass lengths.
+Before computing any outcome, we re-checked **all** the thresholds of the plan with new analyses. The rules of the plan still hold: **no outcome** is computed here, and there is no comparison between defenders who delay and those who run back on what happens next. We only look at the data that define the episodes: angles, speeds, distances, durations, pass lengths.
 
 For each threshold: what it is, why it has that value, what the data say, verdict."""))
 cells.append(code("""from bodystates import states
@@ -136,9 +136,9 @@ EP = pd.concat([retreat.episodes(m) for m in P]).reset_index(drop=True)
 fig, axs = plt.subplots(2, 3, figsize=(13, 7), layout="constrained")
 def lines(ax, xs, main):
     for x in xs:
-        ax.axvline(x, color=viz.ORANGE if x == main else viz.GRAY, lw=2 if x == main else 1, ls="-" if x == main else "--")
+        ax.axvline(x, color=viz.RED if x == main else viz.GRAY, lw=2 if x == main else 1, ls="-" if x == main else "--")
 ax = axs[0, 0]; ax.hist(R.chest_vs_run.abs().dropna(), bins=np.arange(0, 185, 5), color=viz.BLUE)
-lines(ax, [45, 60, 75, 105, 120, 135], None); [ax.axvline(x, color=viz.ORANGE, lw=2) for x in (60, 120)]
+lines(ax, [45, 60, 75, 105, 120, 135], None); [ax.axvline(x, color=viz.RED, lw=2) for x in (60, 120)]
 ax.set(title="A · chest–run angle while retreating", xlabel="degrees (0 = runs chest first, 180 = backwards)", ylabel="frames")
 ax = axs[0, 1]; ax.hist(D[D.run_vs_own_goal <= 60].speed.dropna().clip(upper=10), bins=np.arange(0, 10.25, 0.25), color=viz.BLUE)
 lines(ax, [1.0, 1.5, 2.0], 1.5); ax.set(title="C · speed of the first defender towards goal", xlabel="m/s", ylabel="frames")
@@ -167,10 +167,10 @@ for side, back in ((45.0, 135.0), (75.0, 105.0)):
     j = EP[["key", "group"]].merge(alt[["key", "group"]], on="key", suffixes=("", "_alt"))
     k = j[(j.group != "unknown") & (j.group_alt != "unknown")]
     rows.append({"thresholds": f"{side:.0f}°/{back:.0f}°", "same episodes": f"{len(j)}/{len(EP)}",
-                 "facing": int((alt.group == "facing").sum()), "turned": int((alt.group == "turned").sum()),
+                 "facing": int((alt.group == "facing").sum()), "runs back": int((alt.group == "runs back").sum()),
                  "same group as 60°/120°": f"{(k.group == k.group_alt).mean():.0%}",
-                 "facing → turned": int(((k.group == "facing") & (k.group_alt == "turned")).sum()),
-                 "turned → facing": int(((k.group == "turned") & (k.group_alt == "facing")).sum())})
+                 "facing → runs back": int(((k.group == "facing") & (k.group_alt == "runs back")).sum()),
+                 "runs back → facing": int(((k.group == "runs back") & (k.group_alt == "facing")).sum())})
 display(pd.DataFrame(rows).set_index("thresholds"))
 # noise: how much the chest angle oscillates in the first 0.4 s of an episode
 spreads, same = [], []
@@ -183,17 +183,17 @@ for r in EP.itertuples():
     mv = seg.move.astype(str)
     kn = mv[mv.isin(["forward", "sideways", "backward"])]
     if r.group != "unknown" and len(kn) >= 7:
-        same.append(("turned" if (kn == "forward").mean() > 0.5 else "facing") == r.group)
+        same.append(("runs back" if (kn == "forward").mean() > 0.5 else "facing") == r.group)
 print(f"oscillation of the chest in the first 0.4 s: median {np.median(spreads):.1f}°, 75th percentile {np.percentile(spreads, 75):.1f}°")"""))
 cells.append(md("""**What the data say.**
 - The chest–run angle **has no natural "valleys"** (figure A): it decreases steadily from 0° towards 150° with a small rise near 180° (backpedalling defenders). No threshold is "obvious" from the data: this is why the validation by eye is needed.
-- The thresholds **do not change the episodes**, only the group, and always in the expected direction: with 45°/135° (easier to be "sideways") 58 turned become facing; with 75°/105° 45 facing become turned; never the opposite. 89–92% of the episodes stay in the same group.
+- The thresholds **do not change the episodes**, only the group, and always in the expected direction: with 45°/135° (easier to be "sideways") 58 runs back become facing; with 75°/105° 45 facing become runs back; never the opposite. 89–92% of the episodes stay in the same group.
 - The measurement noise is small: in the first 0.4 s the chest angle oscillates by a median of about 5° (8° at the 75th percentile), much less than the 15° separating the thresholds of the grid. What moves the cases is the threshold, not the noise.
 
 **Verdict: confirmed.**"""))
 
 cells.append(md("""### B. Window that decides the group: 0.4 s
-**What it is.** The group (facing or turned) is decided on the first 0.4 s of the episode, which is also the minimum duration of an episode. At least 7 frames out of 10 with the body visible are needed, and the majority decides.
+**What it is.** The group (facing or runs back) is decided on the first 0.4 s of the episode, which is also the minimum duration of an episode. At least 7 frames out of 10 with the body visible are needed, and the majority decides.
 **Why.** It is the same window the tool uses for the direction of the run, about two steps. Deciding at the start avoids using what happens later."""))
 cells.append(code("""kk = EP[EP.group != "unknown"]
 fwd = 1 - kk.share_sideways - kk.share_backward
@@ -226,8 +226,8 @@ cells.append(md("""### D. Direction of the run towards one's own goal: within 60
 **Why.** At 60° at least half of the speed goes towards the goal (the cosine of 60° is 0.5): he moves more towards the goal than sideways."""))
 cells.append(code("""G = pd.DataFrame([{"maximum angle": f"{a}°", **pd.concat([retreat.episodes(m, max_angle=float(a)) for m in P]).group.value_counts().to_dict()}
                   for a in (45, 60, 75)]).set_index("maximum angle")
-G[["facing", "turned", "unknown"]]"""))
-cells.append(md("""**What the data say.** The directions of the defenders' runs are distributed almost uniformly (figure D): there is no natural cut, 60° remains a convention with a precise meaning. Widening the angle adds almost only **turned** episodes (runs across, in which the chest goes where one runs), while the facing ones change little: this is the reason not to go beyond 60°, otherwise lateral covering runs, which are not "retreating in front of the carrier", come in.
+G[["facing", "runs back", "unknown"]]"""))
+cells.append(md("""**What the data say.** The directions of the defenders' runs are distributed almost uniformly (figure D): there is no natural cut, 60° remains a convention with a precise meaning. Widening the angle adds almost only **runs back** episodes (runs across, in which the chest goes where one runs), while the facing ones change little: this is the reason not to go beyond 60°, otherwise lateral covering runs, which are not "retreating in front of the carrier", come in.
 
 **Verdict: confirmed.**"""))
 
@@ -275,9 +275,9 @@ for (side, back), w, sp_, ang, dist in itertools.product([(45.0, 135.0), (60.0, 
                                                          [1.0, 1.5, 2.0], [45.0, 60.0, 75.0], [10.0, 15.0, 20.0]):
     g = pd.concat([retreat.episodes(m, side=side, back=back, window=w, min_speed=sp_, max_angle=ang, max_dist=dist)
                    for m in P]).group.value_counts()
-    rows.append({"facing": g.get("facing", 0), "turned": g.get("turned", 0)})
+    rows.append({"facing": g.get("facing", 0), "runs back": g.get("runs back", 0)})
 GR = pd.DataFrame(rows)
-print(f"combinations with at least 30 episodes in both groups: {((GR.facing >= 30) & (GR.turned >= 30)).sum()} of {len(GR)}")
+print(f"combinations with at least 30 episodes in both groups: {((GR.facing >= 30) & (GR['runs back'] >= 30)).sum()} of {len(GR)}")
 GR.describe().loc[["min", "50%", "max"]].astype(int)"""))
 cells.append(md("""**Verdict: confirmed.** Every combination passes the minimum (the smallest has 43 facing episodes), so the whole curve can be read.
 
@@ -298,7 +298,7 @@ cells.append(md("""**Verdict: confirmed.** Every combination passes the minimum 
 None of these checks used the outcomes. **24 November: all thresholds confirmed, with the change to 30 m.** The specification is final."""))
 
 cells.append(md("""## 6. Step 4a: the "ruler" of the main outcome
-Before comparing the groups we check that the measurement is right. **Here the group (facing or turned) never appears**: we only look at the measured metres, on all episodes together and on examples drawn at random.
+Before comparing the groups we check that the measurement is right. **Here the group (facing or runs back) never appears**: we only look at the measured metres, on all episodes together and on examples drawn at random.
 
 **What it measures** (`bodystates/outcomes.py`, rules of the plan): starting from the carrier at the start of the episode, we follow the ball while the attack controls it, for at most **3 s**:
 - if the carrier keeps the ball, we follow him;
@@ -360,10 +360,10 @@ cells.append(md("""**Reading.** Of the 64 unsuccessful passes that stop the chai
 
 **Decision:** the prudent rule is kept (consistent with "ball out of play → stop"); the alternative rule enters the controls of step 4c (`keep_if_regained=True`) and is declared in the README.
 
-**The ruler measures well.** Next step (4b): the main estimate, i.e. the facing − turned difference in similar situations, with its interval."""))
+**The ruler measures well.** Next step (4b): the main estimate, i.e. the facing − runs back difference in similar situations, with its interval."""))
 
 cells.append(md("""## 7. Step 4b, first part: balance and overlap (no outcomes)
-Before estimating the facing − turned difference we look **only at the group *D* and the covariates *X***, never at the outcome *Y*. Two questions:
+Before estimating the facing − runs back difference we look **only at the group *D* and the covariates *X***, never at the outcome *Y*. Two questions:
 1. **Balance**: in which situations are the two groups? Measured with the standardised mean difference (SMD = difference of the means divided by the pooled standard deviation) and with the variance ratio. Rule of thumb (Rubin, 2001): regression adjustment is reliable if |SMD| < 0.25 and the variance ratio is between 0.5 and 2.
 2. **Overlap**: for every episode, the probability of being facing given the situation, the *propensity score* e(X), estimated with a logistic regression of *D* on the (standardised) covariates and the match. If for some episodes e(X) is close to 0 or 1, the linear regression has to extrapolate there.
 
@@ -375,12 +375,12 @@ XC = {"dist_m": "defender–carrier distance (m)", "c_speed_to_goal": "carrier s
       "c_dist_to_goal_m": "carrier distance from goal (m)", "cover_behind": "teammates behind the defender",
       "c_accel": "carrier acceleration in the 0.4 s before (m/s²)"}
 f1, f0 = K[K.D == 1], K[K.D == 0]
-bal = pd.DataFrame({"facing (mean)": [f1[c].mean() for c in XC], "turned (mean)": [f0[c].mean() for c in XC],
+bal = pd.DataFrame({"facing (mean)": [f1[c].mean() for c in XC], "runs back (mean)": [f0[c].mean() for c in XC],
                     "SMD": [stats.smd(f1[c], f0[c]) for c in XC],
                     "variance ratio": [f1[c].var() / f0[c].var() for c in XC]}, index=list(XC.values()))
 bal.loc["match 1925299 (share)"] = [(f1.match_id == 1925299).mean(), (f0.match_id == 1925299).mean(),
                                     stats.smd(f1.match_id == 1925299, f0.match_id == 1925299), np.nan]
-print(f"episodes: {len(K)} ({K.D.sum()} facing, {(1 - K.D).sum()} turned)")
+print(f"episodes: {len(K)} ({K.D.sum()} facing, {(1 - K.D).sum()} runs back)")
 bal.round(2)"""))
 cells.append(code("""Z = K.copy()
 for c in XC:
@@ -392,20 +392,20 @@ display(pd.Series(b_ps, index=names).round(2).rename("coefficient (log-odds per 
 fig, axs = plt.subplots(2, 3, figsize=(13, 6.6), layout="constrained")
 for ax, (c, lab) in zip(axs.ravel(), XC.items()):
     bins = np.histogram_bin_edges(K[c], bins=20)
-    ax.hist(f0[c], bins=bins, density=True, alpha=0.55, color=viz.GRAY, label="turned")
-    ax.hist(f1[c], bins=bins, density=True, alpha=0.55, color=viz.ORANGE, label="facing")
+    ax.hist(f0[c], bins=bins, density=True, alpha=0.55, color=viz.GRAY, label="runs back")
+    ax.hist(f1[c], bins=bins, density=True, alpha=0.55, color=viz.RED, label="facing")
     ax.set_title(lab, fontsize=9)
 ax = axs[1, 2]
 bins = np.linspace(0, 1, 41)
-ax.hist(K[K.D == 0].e, bins=bins, density=True, alpha=0.55, color=viz.GRAY, label="turned")
-ax.hist(K[K.D == 1].e, bins=bins, density=True, alpha=0.55, color=viz.ORANGE, label="facing")
+ax.hist(K[K.D == 0].e, bins=bins, density=True, alpha=0.55, color=viz.GRAY, label="runs back")
+ax.hist(K[K.D == 1].e, bins=bins, density=True, alpha=0.55, color=viz.RED, label="facing")
 for x in (0.1, 0.9): ax.axvline(x, color=viz.INK, lw=1, ls="--")
 ax.set_title("propensity score e(X): probability of facing", fontsize=9); ax.legend(fontsize=8, frameon=False)
 axs[0, 0].legend(fontsize=8, frameon=False)
 plt.show()
 out = (K.e < 0.1) | (K.e > 0.9)
-print("e(X): turned {:.2f}–{:.2f} · facing {:.2f}–{:.2f}".format(K[K.D == 0].e.min(), K[K.D == 0].e.max(), K[K.D == 1].e.min(), K[K.D == 1].e.max()))
-print(f"episodes outside [0.1, 0.9]: {out.sum()} ({K[out].D.sum()} facing, {(1 - K[out].D).sum()} turned) · on the common support {(~out & (K.D == 1)).sum()} facing and {(~out & (K.D == 0)).sum()} turned remain")"""))
+print("e(X): runs back {:.2f}–{:.2f} · facing {:.2f}–{:.2f}".format(K[K.D == 0].e.min(), K[K.D == 0].e.max(), K[K.D == 1].e.min(), K[K.D == 1].e.max()))
+print(f"episodes outside [0.1, 0.9]: {out.sum()} ({K[out].D.sum()} facing, {(1 - K[out].D).sum()} runs back) · on the common support {(~out & (K.D == 1)).sum()} facing and {(~out & (K.D == 0)).sum()} runs back remain")"""))
 cells.append(md("""**Reading of the balance.** The two groups are in different situations, as already seen in 3a, but not very different:
 - the largest imbalance is the **carrier speed**: defenders who delay face slower carriers (SMD −0.31, just above the 0.25 threshold);
 - facing defenders are a little **farther** from the carrier (+0.20) and have a little **fewer teammates behind** (−0.19). The latter is the opposite of what we expected ("with cover behind it is easier to delay"): we note it;
@@ -414,10 +414,10 @@ cells.append(md("""**Reading of the balance.** The two groups are in different s
 
 There is an imbalance, so the raw comparison of the means would be biased and the adjustment is needed. It is, however, **moderate**: regression adjustment is suitable, with attention to the carrier speed, which is also the first variable of the cells of control 1.
 
-**Reading of the overlap.** The logistic regression confirms it: fast carriers and teammates behind make delaying less likely, distance a bit more likely. But e(X) stays **between about 0.08 and 0.71** for everyone: no situation in which one group is (almost) impossible. Only **6 episodes, all turned,** have e(X) below 0.1, and none above 0.9. The main estimate therefore **will not need to extrapolate much**, at least as far as a linear logistic model can tell. A limit the logistic model hides, however, shows in the figure: against **very fast** carriers (over 6 m/s towards goal) there are 35 turned and only 3 facing, so there the comparison relies on the straight line. The comparison within cells (control 1) remains the model-free check.
+**Reading of the overlap.** The logistic regression confirms it: fast carriers and teammates behind make delaying less likely, distance a bit more likely. But e(X) stays **between about 0.08 and 0.71** for everyone: no situation in which one group is (almost) impossible. Only **6 episodes, all runs back,** have e(X) below 0.1, and none above 0.9. The main estimate therefore **will not need to extrapolate much**, at least as far as a linear logistic model can tell. A limit the logistic model hides, however, shows in the figure: against **very fast** carriers (over 6 m/s towards goal) there are 35 runs back and only 3 facing, so there the comparison relies on the straight line. The comparison within cells (control 1) remains the model-free check.
 
 **Rule fixed now, before looking at *Y*** (added to the plan):
-- besides the main estimate we **always** report the estimate on the **common support**: same model, without the episodes with e(X) outside [0.1, 0.9] (Crump et al., 2009). Here it removes 6 turned: 148 facing and 387 turned remain;
+- besides the main estimate we **always** report the estimate on the **common support**: same model, without the episodes with e(X) outside [0.1, 0.9] (Crump et al., 2009). Here it removes 6 runs back: 148 facing and 387 runs back remain;
 - if the two estimates differ in sign or by more than 1 m (the "small in practice" threshold), we will say that the main estimate depends on extrapolation."""))
 
 cells.append(md("""## 8. The timing check: who reacts to whom? (no outcomes)
@@ -449,7 +449,7 @@ fig, axs = plt.subplots(1, 3, figsize=(14, 4), layout="constrained")
 labels = {"carrier speed": "carrier speed towards goal (m/s)", "distance": "defender–carrier distance (m)",
           "chest towards the ball": "defenders with the chest towards the ball (share)"}
 for ax, (col, lab) in zip(axs, labels.items()):
-    for g, colr in (("turned", viz.GRAY), ("facing", viz.ORANGE)):
+    for g, colr in (("runs back", viz.GRAY), ("facing", viz.RED)):
         s = TT[TT.group == g].groupby("t")[col].agg(["mean", "std", "count"]).dropna()
         se = 1.96 * s["std"] / np.sqrt(s["count"])
         ax.plot(s.index, s["mean"], color=colr, lw=2, label=g)
@@ -465,13 +465,13 @@ plt.show()
 smd_rows = []
 for tt in (-2.0, -1.0, -0.4, 0.0):
     s = TT[np.isclose(TT.t, tt)]
-    f1, f0 = s[s.group == "facing"], s[s.group == "turned"]
+    f1, f0 = s[s.group == "facing"], s[s.group == "runs back"]
     smd_rows.append({"time (s)": tt, **{c: round(stats.smd(f1[c].dropna(), f0[c].dropna()), 2) for c in ("carrier speed", "distance")},
-                     "chest towards the ball: facing − turned": round(f1["chest towards the ball"].mean() - f0["chest towards the ball"].mean(), 2)})
-print("SMD facing − turned over time (missing at −1 s: {})".format(int(TT[np.isclose(TT.t, -1.0)][["carrier speed", "distance"]].isna().sum().sum())))
+                     "chest towards the ball: facing − runs back": round(f1["chest towards the ball"].mean() - f0["chest towards the ball"].mean(), 2)})
+print("SMD facing − runs back over time (missing at −1 s: {})".format(int(TT[np.isclose(TT.t, -1.0)][["carrier speed", "distance"]].isna().sum().sum())))
 pd.DataFrame(smd_rows).set_index("time (s)")"""))
 cells.append(md("""**What the data say.**
-- **Defender's posture.** In the 2 seconds before time zero the defenders of the two groups have almost the same posture: about three out of four have the chest towards the ball in both groups, with the future "facing" a few points higher. The separation appears **at time zero**: the "turned" turn their chest as they start retreating. The "treatment" starts there, not before.
+- **Defender's posture.** In the 2 seconds before time zero the defenders of the two groups have almost the same posture: about three out of four have the chest towards the ball in both groups, with the future "facing" a few points higher. The separation appears **at time zero**: the defenders who run back turn their chest as they start retreating. The "treatment" starts there, not before.
 - **Carrier speed.** The difference is there **already 2 seconds before** (SMD −0.36) and stays the same until time zero (−0.31), while the defenders' postures are still similar. It does not come from the defender's behaviour: the slow carrier **comes first**. It is a **confounder**, and it is right to control for it (story A).
 - **Defender–carrier distance.** Here it is the opposite: 2 seconds before the groups are at the same distance (SMD +0.06), and the difference **grows towards time zero** (+0.20). The distance measured at time zero is already partly a **consequence** of the way of defending (story B).
 
@@ -502,7 +502,7 @@ lab8 = {"carrier speed": "carrier: speed towards goal (m/s)",
         "defender towards the carrier": "defender: speed towards the carrier (m/s)", "distance": "defender–carrier distance (m)"}
 fig, axs = plt.subplots(1, 4, figsize=(16, 3.8), layout="constrained")
 for ax, (col, lab) in zip(axs, lab8.items()):
-    for g, colr in (("turned", viz.GRAY), ("facing", viz.ORANGE)):
+    for g, colr in (("runs back", viz.GRAY), ("facing", viz.RED)):
         s = T8[T8.group == g].groupby("t")[col].agg(["mean", "std", "count"]).dropna()
         se = 1.96 * s["std"] / np.sqrt(s["count"])
         ax.plot(s.index, s["mean"], color=colr, lw=2, label=g)
@@ -515,14 +515,14 @@ plt.show()
 rows = []
 for tt in (-4.0, -3.0, -2.0, -1.0, 0.0):
     s = T8[np.isclose(T8.t, tt)]
-    f1, f0 = s[s.group == "facing"], s[s.group == "turned"]
+    f1, f0 = s[s.group == "facing"], s[s.group == "runs back"]
     rows.append({"time (s)": tt, **{f"SMD {c}": round(stats.smd(f1[c].dropna(), f0[c].dropna()), 2) for c in lab8}})
 display(pd.DataFrame(rows).set_index("time (s)"))
 ph = pd.crosstab(K.phase_type, K.group)
-ph["share facing"] = (ph.facing / (ph.facing + ph.turned)).round(2)
-ph[(ph.facing + ph.turned) >= 15].sort_values("turned", ascending=False).rename_axis("SkillCorner phase of play")"""))
+ph["share facing"] = (ph.facing / (ph.facing + ph['runs back'])).round(2)
+ph[(ph.facing + ph['runs back']) >= 15].sort_values("runs back", ascending=False).rename_axis("SkillCorner phase of play")"""))
 cells.append(md("""**What the data say.**
-- The defenders' **posture** is the same in the two groups until time zero (section 8), but their **movement** is not. In the duels that will end with the defender **turned**, already 2–3 seconds before the defender runs faster towards his own goal (at −1 s: SMD −0.42) and moves towards the carrier, while the carrier accelerates more. In the duels that will end with the defender **facing the play**, the defender **holds his position** (drops back less and closes down less) and the carrier goes slower.
+- The defenders' **posture** is the same in the two groups until time zero (section 8), but their **movement** is not. In the duels that will end with the defender **runs back**, already 2–3 seconds before the defender runs faster towards his own goal (at −1 s: SMD −0.42) and moves towards the carrier, while the carrier accelerates more. In the duels that will end with the defender **facing the play**, the defender **holds his position** (drops back less and closes down less) and the carrier goes slower.
 - The two differences **grow together** between −4 and −2 s (carrier speed: SMD from −0.14 to −0.36; defender towards his own goal: from −0.13 to −0.25), while the distance between the two is still the same in the groups (12–10 m). There are therefore **two kinds of duel**: a fast one, in which both run, and a slow one, in which the defender holds and the carrier slows down. **It cannot be said who started it**: most likely they influence each other.
 - The **phase of play** does not explain the difference: in the main phases defenders delay in about one case out of four (23–33%).
 
@@ -548,16 +548,16 @@ for c in X_PRE:
 M1, names1 = stats.design(Z1, X_PRE, ["match_id"])
 K1["e"] = stats.predict_logit(stats.logit(Z1.D, M1), M1)
 out1 = (K1.e < 0.1) | (K1.e > 0.9)
-print("e(X) with the context at −1 s: turned {:.2f}–{:.2f} · facing {:.2f}–{:.2f}".format(
+print("e(X) with the context at −1 s: runs back {:.2f}–{:.2f} · facing {:.2f}–{:.2f}".format(
       K1[K1.D == 0].e.min(), K1[K1.D == 0].e.max(), K1[K1.D == 1].e.min(), K1[K1.D == 1].e.max()))
-print(f"outside [0.1, 0.9]: {out1.sum()} ({K1[out1].D.sum()} facing, {(1 - K1[out1].D).sum()} turned) · "
-      f"on the common support: {(~out1 & (K1.D == 1)).sum()} facing and {(~out1 & (K1.D == 0)).sum()} turned")"""))
-cells.append(md("""**Reading.** With the context at −1 s the defender–carrier **distance** becomes balanced (SMD from +0.20 to +0.08), as expected from the timing check. The **carrier speed** remains the main imbalance (−0.31), **teammates behind** rise a little (from −0.19 to −0.25), the rest is balanced; the variance ratios are between 0.78 and 1.24. The propensity score goes from 0.05 to 0.74: outside [0.1, 0.9] there are **15 episodes (1 facing, 14 turned)**, so the common-support estimate uses 147 facing and 379 turned."""))
+print(f"outside [0.1, 0.9]: {out1.sum()} ({K1[out1].D.sum()} facing, {(1 - K1[out1].D).sum()} runs back) · "
+      f"on the common support: {(~out1 & (K1.D == 1)).sum()} facing and {(~out1 & (K1.D == 0)).sum()} runs back")"""))
+cells.append(md("""**Reading.** With the context at −1 s the defender–carrier **distance** becomes balanced (SMD from +0.20 to +0.08), as expected from the timing check. The **carrier speed** remains the main imbalance (−0.31), **teammates behind** rise a little (from −0.19 to −0.25), the rest is balanced; the variance ratios are between 0.78 and 1.24. The propensity score goes from 0.05 to 0.74: outside [0.1, 0.9] there are **15 episodes (1 facing, 14 runs back)**, so the common-support estimate uses 147 facing and 379 runs back."""))
 
 cells.append(md("""## 10. Step 4b: the main estimate
 **For the first time we look at the outcome by group.** Everything was fixed before: main specification (sections 1–3), measurement of the outcome (section 6), covariates and their timing (sections 8–9), common-support rule (section 7).
 
-**Model** (OLS, `bodystates/stats.py`): *Y* = α + τ·facing + β·*X* + match effect + ε, where *Y* is the metres gained with the ball under control in 3 s and *X* the context at −1 s plus the carrier acceleration over the last 0.4 s. **τ** is the facing − turned difference in the same context: negative = delaying is associated with a slower attack.
+**Model** (OLS, `bodystates/stats.py`): *Y* = α + τ·facing + β·*X* + match effect + ε, where *Y* is the metres gained with the ball under control in 3 s and *X* the context at −1 s plus the carrier acceleration over the last 0.4 s. **τ** is the facing − runs back difference in the same context: negative = delaying is associated with a slower attack.
 
 **95% interval**: bootstrap by possession, 2,000 replications, percentiles 2.5 and 97.5 (episodes of the same possession enter or leave together).
 
@@ -569,7 +569,7 @@ cells.append(md("""## 10. Step 4b: the main estimate
 5. **raw difference**: the simple means, without adjustment (only to see how much the context matters)."""))
 cells.append(code("""D_ = K1.merge(O[["key", "gain_m"]], on="key")
 D_["poss"] = D_.match_id.astype(str) + ":" + D_.possession_id.astype(str)
-print(f"episodes: {len(D_)} ({D_.D.sum()} facing, {(1 - D_.D).sum()} turned) in {D_.poss.nunique()} possessions")
+print(f"episodes: {len(D_)} ({D_.D.sum()} facing, {(1 - D_.D).sum()} runs back) in {D_.poss.nunique()} possessions")
 
 def matrix(df, cols, fe=True):
     M, _ = stats.design(df, cols, ["match_id"] if fe else [])
@@ -587,7 +587,7 @@ def estimate(df, cols, fe=True, B=2000, seed=2026):
         boots[b] = stats.ols(y[rows], X[rows])[1]
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"estimate τ (m)": tau, "95% CI low": lo, "95% CI high": hi,
-            "facing": int(df.D.sum()), "turned": int((1 - df.D).sum())}
+            "facing": int(df.D.sum()), "runs back": int((1 - df.D).sum())}
 
 common = D_[(D_.e >= 0.1) & (D_.e <= 0.9)]
 no_speed = [c for c in X_PRE if c != "c_speed_to_goal_pre"]
@@ -602,8 +602,8 @@ RES.round(2)"""))
 cells.append(code("""fig, axs = plt.subplots(1, 2, figsize=(13, 4.6), layout="constrained", gridspec_kw={"width_ratios": (1, 1.3)})
 ax = axs[0]
 bins = np.arange(-24, 33, 2)
-ax.hist(D_[D_.D == 0].gain_m, bins=bins, density=True, alpha=0.55, color=viz.GRAY, label=f"turned (mean {D_[D_.D == 0].gain_m.mean():.1f} m)")
-ax.hist(D_[D_.D == 1].gain_m, bins=bins, density=True, alpha=0.55, color=viz.ORANGE, label=f"facing (mean {D_[D_.D == 1].gain_m.mean():.1f} m)")
+ax.hist(D_[D_.D == 0].gain_m, bins=bins, density=True, alpha=0.55, color=viz.GRAY, label=f"runs back (mean {D_[D_.D == 0].gain_m.mean():.1f} m)")
+ax.hist(D_[D_.D == 1].gain_m, bins=bins, density=True, alpha=0.55, color=viz.RED, label=f"facing (mean {D_[D_.D == 1].gain_m.mean():.1f} m)")
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set(xlabel="metres gained with the ball under control in 3 s", ylabel="density", title="the outcome in the two groups")
 ax.legend(frameon=False, fontsize=8)
@@ -614,26 +614,26 @@ ax.text(0, ys.max() + 0.6, "«small»\\ndifference (±1 m)", ha="center", fontsi
 ax.axvline(0, color=viz.INK, lw=1)
 for yy, (name, r) in zip(ys, RES.iterrows()):
     main = name.startswith("1.")
-    col = viz.ORANGE if main else viz.INK
+    col = viz.RED if main else viz.INK
     ax.plot([r["95% CI low"], r["95% CI high"]], [yy, yy], color=col, lw=2.5 if main else 1.5)
     ax.scatter(r["estimate τ (m)"], yy, color=col, s=60 if main else 35, zorder=3)
 ax.set_yticks(ys, RES.index, fontsize=8)
-ax.set(xlabel="facing − turned difference (m) with 95% interval", title="the estimates (negative = delaying slows the attack more)")
+ax.set(xlabel="facing − runs back difference (m) with 95% interval", title="the estimates (negative = delaying slows the attack more)")
 ax.title.set_size(9)
 ax.set_ylim(-0.6, ys.max() + 1.4)
 plt.show()"""))
 cells.append(code("""fig, axs = plt.subplots(2, 4, figsize=(15, 6.4), layout="constrained")
 ex1 = D_[D_.D == 1].sample(4, random_state=5).key
 ex0 = D_[D_.D == 0].sample(4, random_state=5).key
-for row, (keys, g) in zip(axs, ((ex1, "facing"), (ex0, "turned"))):
+for row, (keys, g) in zip(axs, ((ex1, "facing"), (ex0, "runs back"))):
     for ax, k in zip(row, keys):
         o = O[O.key == k].iloc[0]
         viz.chain_panel(ax, o, length=L, width=W, title=f"{g} · {o.stop} · until {o.last_s:.1f} s")
 plt.show()"""))
 cells.append(md("""**Reading.**
-- **Main estimate: −0.03 m, 95% interval from −1.29 to +1.31 m.** In the same context, when the first defender delays the attack advances in 3 seconds **practically as much** as when he turns and runs. The interval contains zero: **no demonstrable difference** with these data. It does, however, exclude differences larger than about 1.3 m in either direction: if there is a difference, it is small (1.3 m is about 0.4 s of the carrier's run).
+- **Main estimate: −0.03 m, 95% interval from −1.29 to +1.31 m.** In the same context, when the first defender delays the attack advances in 3 seconds **practically as much** as when he runs back. The interval contains zero: **no demonstrable difference** with these data. It does, however, exclude differences larger than about 1.3 m in either direction: if there is a difference, it is small (1.3 m is about 0.4 s of the carrier's run).
 - **The checks say the same**: on the common support +0.12 m (from −1.09 to +1.40), with the context at time zero −0.26 m (from −1.51 to +0.99).
-- **The raw difference** is −0.54 m (on average 5.9 m for delaying defenders against 6.5 m for those who turn), but it disappears in the same context: delaying defenders face slower carriers, who advance less anyway.
+- **The raw difference** is −0.54 m (on average 5.9 m for delaying defenders against 6.5 m for those who run back), but it disappears in the same context: delaying defenders face slower carriers, who advance less anyway.
 - **Without the carrier speed** the estimate becomes −1.14 m (from −2.39 to +0.13). It is the other end of the "bracket" of section 8: it would be the right estimate if the carrier slowed down *because of* the defender. The timing check of section 8 suggested the opposite (the speed difference is there already 2 s before, when postures are the same), which is why the main estimate controls for the speed; section 8b qualifies this reading.
 
 **Reading rule of the plan.** The first criterion (interval of the main estimate excluding zero) **is not met**: we do not speak of evidence of a difference. It is an association, not a cause. Controls 1–4, the placebo (4c) and the specification curve (4d) follow, to see whether this result holds under the other choices."""))
@@ -654,10 +654,10 @@ cells.append(code("""D_["match_id=1996435"] = (D_.match_id == 1996435).astype(fl
 coef = pd.Series(TAB["coefficient"].to_numpy(), index=["intercept", "D"] + nmf[1:])
 g1, g0 = D_[D_.D == 1], D_[D_.D == 0]
 raw = g1.gain_m.mean() - g0.gain_m.mean()
-DEC = pd.DataFrame({"mean facing": [g1[c].mean() for c in nmf[1:]], "mean turned": [g0[c].mean() for c in nmf[1:]],
+DEC = pd.DataFrame({"mean facing": [g1[c].mean() for c in nmf[1:]], "mean runs back": [g0[c].mean() for c in nmf[1:]],
                     "coefficient": coef[nmf[1:]].to_numpy()}, index=[NAMES_X[c] for c in nmf[1:]])
-DEC["contribution to the raw difference (m)"] = DEC["coefficient"] * (DEC["mean facing"] - DEC["mean turned"])
-print(f"mean metres: facing {g1.gain_m.mean():.2f} · turned {g0.gain_m.mean():.2f} · raw difference {raw:+.2f} m")
+DEC["contribution to the raw difference (m)"] = DEC["coefficient"] * (DEC["mean facing"] - DEC["mean runs back"])
+print(f"mean metres: facing {g1.gain_m.mean():.2f} · runs back {g0.gain_m.mean():.2f} · raw difference {raw:+.2f} m")
 print(f"raw difference {raw:+.2f} m = difference in the same situation {coef['D']:+.2f} m + contributions of the situation {DEC.iloc[:, -1].sum():+.2f} m")
 s_res = TAB.attrs["resid_sd"]
 se_d = TAB.loc["facing (delays = 1)", "std. error"]
@@ -671,7 +671,7 @@ cum = np.cumsum([raw] + list(-DEC.iloc[:, -1]))
 starts = np.r_[0, cum[:-1]]
 for k, (v, s0) in enumerate(zip(vals[:-1], starts)):
     left = 0 if k == 0 else s0
-    ax.barh(-k, v, left=left, color=viz.GRAY if k == 0 else (viz.BLUE if v > 0 else viz.ORANGE), height=0.6)
+    ax.barh(-k, v, left=left, color=viz.GRAY if k == 0 else (viz.BLUE if v > 0 else viz.RED), height=0.6)
     ax.text(max(left, left + v) + 0.02, -k, f"{v:+.2f}", va="center", fontsize=8)
 ax.barh(-(len(vals) - 1), vals[-1], color=viz.INK, height=0.6)
 ax.text(max(0, vals[-1]) + 0.02, -(len(vals) - 1), f"{vals[-1]:+.2f}", va="center", fontsize=8, fontweight="bold")
@@ -679,7 +679,7 @@ lo_, hi_ = min(0, cum.min(), vals[-1]), max(0, cum.max(), vals[-1])
 ax.set_xlim(lo_ - 0.15, hi_ + 0.25)
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set_yticks([-k for k in range(len(vals))], labels, fontsize=8)
-ax.set(xlabel="metres (facing − turned)", title="from the raw difference to the difference in the same situation")
+ax.set(xlabel="metres (facing − runs back)", title="from the raw difference to the difference in the same situation")
 ax.title.set_size(10)
 plt.show()"""))
 cells.append(md("""**How to read it.**
@@ -704,11 +704,11 @@ fig, ax = plt.subplots(figsize=(9, 4.2), layout="constrained")
 ax.axhspan(-1, 1, color="#eeeeee", zorder=0)
 ax.axhline(0, color=viz.INK, lw=0.8)
 ax.axhline(RES.loc["5. raw difference (no adjustment)", "estimate τ (m)"], color=viz.MUTED, lw=1, ls=":", label="raw difference")
-for (mod, g), colr, dx in zip(SENS.groupby("model"), (viz.ORANGE, viz.BLUE), (-0.06, 0.06)):
+for (mod, g), colr, dx in zip(SENS.groupby("model"), (viz.RED, viz.BLUE), (-0.06, 0.06)):
     xx = g["context at (s)"].to_numpy() + dx
     ax.errorbar(xx, g["estimate τ (m)"], yerr=[g["estimate τ (m)"] - g["95% CI low"], g["95% CI high"] - g["estimate τ (m)"]],
                 fmt="o-", color=colr, capsize=3, label=mod)
-ax.set(xlabel="moment at which the situation is measured (seconds from the start of the episode)", ylabel="facing − turned difference (m)",
+ax.set(xlabel="moment at which the situation is measured (seconds from the start of the episode)", ylabel="facing − runs back difference (m)",
        title="the estimate depending on when the situation is fixed (grey band = ±1 m)", xticks=[-4, -3, -2, -1, 0])
 ax.title.set_size(10); ax.legend(frameon=False, fontsize=8)
 plt.show()
@@ -732,10 +732,10 @@ for h in (1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0):
 PROF = pd.DataFrame(PROF)
 fig, ax = plt.subplots(figsize=(9, 4.2), layout="constrained")
 ax.axhspan(-1, 1, color="#eeeeee", zorder=0); ax.axhline(0, color=viz.INK, lw=0.8); ax.axvline(3, color=viz.MUTED, lw=1, ls=":")
-for (mod, g), colr, dx in zip(PROF.groupby("model"), (viz.ORANGE, viz.BLUE), (-0.04, 0.04)):
+for (mod, g), colr, dx in zip(PROF.groupby("model"), (viz.RED, viz.BLUE), (-0.04, 0.04)):
     ax.errorbar(g["H (s)"] + dx, g["estimate τ (m)"], yerr=[g["estimate τ (m)"] - g["95% CI low"], g["95% CI high"] - g["estimate τ (m)"]],
                 fmt="o-", color=colr, capsize=3, label=mod)
-ax.set(xlabel="horizon H (s) — the dotted line is H = 3 s, fixed by the plan", ylabel="facing − turned difference (m)",
+ax.set(xlabel="horizon H (s) — the dotted line is H = 3 s, fixed by the plan", ylabel="facing − runs back difference (m)",
        title="the difference at every horizon (grey band = ±1 m)")
 ax.title.set_size(10); ax.legend(frameon=False, fontsize=8)
 plt.show()
@@ -751,13 +751,13 @@ Each control changes **one thing only** relative to the main estimate (context a
 
 | Control | What changes | What it checks |
 |---|---|---|
-| **1. Within cells** | no regression: facing − turned difference within cells of similar situations (distance × carrier speed × zone, as in notebook 03, with the context at −1 s), only cells with at least 5 episodes per group, mean weighted by the number of episodes in the cell | that the estimate depends neither on the straight line of the regression nor on extrapolation |
+| **1. Within cells** | no regression: facing − runs back difference within cells of similar situations (distance × carrier speed × zone, as in notebook 03, with the context at −1 s), only cells with at least 5 episodes per group, mean weighted by the number of episodes in the cell | that the estimate depends neither on the straight line of the regression nor on extrapolation |
 | 1 bis | as 1, but with the cells at time zero (exactly as in notebook 03) | the timing of the cells |
 | **2. Carrier progression** | outcome = metres of the carrier only, while he has the ball | that the result does not depend on the passes |
 | **3. Without long passes** | the episodes with a SkillCorner "long" pass (over 30 m) within the 3 s are removed | that a few long balls do not drive the result |
 | **4. Players seen** | only episodes with the first carrier and the last player in possession seen by the camera | that the result does not depend on positions estimated off camera |
 | **Alternative rule** | an unsuccessful pass regained by a teammate within 3 s does not stop the chain (section 6) | that the prudent rule does not matter |
-| **Placebo** | the facing/turned labels are shuffled at random **within each cell** (1,000 times) and the main estimate is redone | that the procedure, with no true effect, gives zero on average |
+| **Placebo** | the facing / runs back labels are shuffled at random **within each cell** (1,000 times) and the main estimate is redone | that the procedure, with no true effect, gives zero on average |
 
 *Detailed choices not written in the plan, fixed before computing: weights of control 1 = number of episodes in the cell; cells with at least 5 episodes per group as in notebook 03.*"""))
 cells.append(code("""D4 = (D_.merge(O[["key", "carrier_gain_m", "long_pass", "seen"]], on="key")
@@ -773,7 +773,7 @@ def est(df, cols, y="gain_m", fe=True, B=2000, seed=2026):
     boots = np.array([stats.ols(yy[r], X[r])[1] for r in
                       (np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))]) for _ in range(B))])
     lo, hi = np.percentile(boots, [2.5, 97.5])
-    return {"estimate τ (m)": tau, "95% CI low": lo, "95% CI high": hi, "facing": int(df.D.sum()), "turned": int((1 - df.D).sum())}
+    return {"estimate τ (m)": tau, "95% CI low": lo, "95% CI high": hi, "facing": int(df.D.sum()), "runs back": int((1 - df.D).sum())}
 
 def cell_of(df, pre=True):
     s = "_pre" if pre else ""
@@ -796,7 +796,7 @@ def est_cells(df, B=2000, seed=2026):
     groups = list(df.groupby("poss").indices.values())
     boots = [within(df.iloc[np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])])[0] for _ in range(B)]
     lo, hi = np.percentile(boots, [2.5, 97.5])
-    return {"estimate τ (m)": tau, "95% CI low": lo, "95% CI high": hi, "facing": n1, "turned": n0}
+    return {"estimate τ (m)": tau, "95% CI low": lo, "95% CI high": hi, "facing": n1, "runs back": n0}
 
 RES4 = pd.DataFrame({
     "main (section 10)": RES.loc["1. main (context at −1 s)"].to_dict(),
@@ -829,26 +829,26 @@ ys = np.arange(len(RES4))[::-1]
 ax.axvspan(-1, 1, color="#eeeeee", zorder=0); ax.axvline(0, color=viz.INK, lw=1)
 for yy, (name, r) in zip(ys, RES4.iterrows()):
     main = name.startswith("main")
-    col = viz.ORANGE if main else viz.INK
+    col = viz.RED if main else viz.INK
     ax.plot([r["95% CI low"], r["95% CI high"]], [yy, yy], color=col, lw=2.5 if main else 1.5)
     ax.scatter(r["estimate τ (m)"], yy, color=col, s=55 if main else 30, zorder=3)
 ax.set_yticks(ys, RES4.index, fontsize=8)
-ax.set(xlabel="facing − turned difference (m) with 95% interval", title="controls 1–4 and alternative rule")
+ax.set(xlabel="facing − runs back difference (m) with 95% interval", title="controls 1–4 and alternative rule")
 ax.title.set_size(9)
 ax = axs[1]
 ax.hist(plac, bins=40, color=viz.GRAY)
-ax.axvline(tau_main, color=viz.ORANGE, lw=2, label=f"true estimate ({tau_main:+.2f} m)")
+ax.axvline(tau_main, color=viz.RED, lw=2, label=f"true estimate ({tau_main:+.2f} m)")
 ax.axvline(0, color=viz.INK, lw=0.8)
 ax.set(xlabel="estimate with shuffled labels (m)", ylabel="replications", title="placebo: 1,000 shuffles within cells")
 ax.title.set_size(9); ax.legend(frameon=False, fontsize=8)
 plt.show()"""))
 cells.append(md("""**Reading.**
 - **No control finds a difference.** All intervals contain zero and all estimates stay within about one metre of zero, with mixed signs: the controls do not point in a common direction.
-- **Control 1, within cells (no regression):** +0.26 m (from −1.61 to +1.69), on 117 facing and 259 turned comparable episodes. The main estimate therefore depends neither on the straight line of the regression nor on extrapolation.
+- **Control 1, within cells (no regression):** +0.26 m (from −1.61 to +1.69), on 117 facing and 259 runs back comparable episodes. The main estimate therefore depends neither on the straight line of the regression nor on extrapolation.
 - **1 bis, cells at time zero:** −0.92 m (from −2.22 to +1.13). More negative, but with zero inside. The difference from control 1 is consistent with section 8: at time zero the distance is already partly an effect of the way of defending, and using it to form the cells moves the estimate.
-- **Control 2, carrier progression only:** −0.12 m, with the narrowest interval of all (from −0.85 to +0.67). Looking only at the carrier, while he has the ball, delaying and turning defenders also behave the same, and an effect larger than about 0.9 m is excluded.
+- **Control 2, carrier progression only:** −0.12 m, with the narrowest interval of all (from −0.85 to +0.67). Looking only at the carrier, while he has the ball, delaying defenders and those who run back also behave the same, and an effect larger than about 0.9 m is excluded.
 - **Controls 3 and 4** (without long passes; only players seen): −0.08 and −0.09 m. Neither long balls nor off-camera positions move the result.
-- **Alternative rule on the unsuccessful pass:** it changes the estimate by less than one centimetre (the 3 episodes that change are all turned and their changes almost cancel out).
+- **Alternative rule on the unsuccessful pass:** it changes the estimate by less than one centimetre (the 3 episodes that change are all runs back and their changes almost cancel out).
 - **Placebo:** shuffling the labels at random within cells, the estimates are −0.10 m on average and 95% of them are between −1.30 and +1.05 m. The procedure is centred almost on zero (the −0.10 m offset is small compared with the 0.60 m variability and only points to a slight imperfection of the straight line relative to the cells). The true estimate (−0.03 m) falls **in the middle** of the placebo distribution: 96% of the estimates with shuffled labels are as far or farther from zero. It is exactly what one expects if there is no effect.
 
 **Reading rule of the plan.** Criterion 1 not met (section 10); criterion 2 neither, because the controls do not point in a common direction. The result "no demonstrable difference in the metres gained in 3 s" **holds under every control**. The specification curve (4d) follows."""))
@@ -858,7 +858,7 @@ cells.append(md("""## 12. Step 4d: the specification curve
 
 **Uncertainty.** As foreseen by the plan, for every combination a standard error clustered by possession (CR1, `stats.ols_cluster`, checked against the full sandwich formula in `tests/test_stats.py`); a combination is "significant" if the 95% interval excludes zero.
 
-**How much to expect by chance.** The whole curve is repeated **200 times** with the facing/turned labels shuffled at random within cells (as in the placebo of section 11), counting each time how many combinations turn out significant by pure chance.
+**How much to expect by chance.** The whole curve is repeated **200 times** with the facing / runs back labels shuffled at random within cells (as in the placebo of section 11), counting each time how many combinations turn out significant by pure chance.
 
 **Reading rule (plan).** There is evidence of a difference only if (besides criteria 1 and 2, already not met) at least **80%** of the combinations have the **same sign** and the share of significant combinations is **above the 95th percentile** of the one obtained by chance. Combinations with fewer than 30 episodes in one group are flagged (section 4: there are none)."""))
 cells.append(code("""import itertools, time
@@ -894,7 +894,7 @@ for g, keys, d in SETS:
     for j, h in enumerate(HS):
         tau, se = stats.ols_cluster(Y[:, j], d, X, sub.poss.to_numpy())
         out.append({"thresholds": f"{g[0][0]:.0f}/{g[0][1]:.0f}", "window (s)": g[1] / 25, "speed": g[2], "angle": g[3],
-                    "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "turned": int((1 - d).sum())})
+                    "distance": g[4], "H": h, "tau": tau, "se": se, "facing": int(d.sum()), "runs back": int((1 - d).sum())})
     PREP.append((X, sub, Y, d))
 SC = pd.DataFrame(out)
 SC["low"], SC["high"] = SC.tau - 1.96 * SC.se, SC.tau + 1.96 * SC.se
@@ -904,7 +904,7 @@ SC["main"] = ((SC.thresholds == "60/120") & np.isclose(SC["window (s)"], 0.4) & 
 main = SC[SC["main"]].iloc[0]
 print(f"{len(GRID)} episode sets × {len(HS)} horizons = {len(SC)} combinations · distinct episodes: {len(U)} · {time.time() - t0:.0f} s")
 print(f"main specification in the curve: τ = {main.tau:+.2f} m, CI clustered by possession {main.low:+.2f} … {main.high:+.2f} (bootstrap, section 10: −1.29 … +1.31)")
-print(f"episodes per group in the combinations: facing {SC.facing.min()}–{SC.facing.max()}, turned {SC.turned.min()}–{SC.turned.max()} · combinations with fewer than 30 in a group: {((SC.facing < 30) | (SC.turned < 30)).sum()}")
+print(f"episodes per group in the combinations: facing {SC.facing.min()}–{SC.facing.max()}, runs back {SC['runs back'].min()}–{SC['runs back'].max()} · combinations with fewer than 30 in a group: {((SC.facing < 30) | (SC['runs back'] < 30)).sum()}")
 share_neg, share_sig = (SC.tau < 0).mean(), SC.significant.mean()
 print(f"negative estimates: {share_neg:.0%} · positive: {1 - share_neg:.0%} · median {SC.tau.median():+.2f} m (5th–95th percentile {SC.tau.quantile(0.05):+.2f} … {SC.tau.quantile(0.95):+.2f})")
 print(f"significant combinations: {SC.significant.sum()} of {len(SC)} ({share_sig:.1%}): negative {((SC.significant) & (SC.tau < 0)).sum()}, positive {((SC.significant) & (SC.tau > 0)).sum()}")"""))
@@ -947,14 +947,14 @@ x = np.arange(len(SCs))
 fig = plt.figure(figsize=(15, 10), layout="constrained")
 gsp = fig.add_gridspec(2, 2, height_ratios=(1, 1.5), width_ratios=(5, 1))
 ax = fig.add_subplot(gsp[0, 0])
-colors = np.where(SCs.significant, viz.ORANGE, viz.GRAY)
+colors = np.where(SCs.significant, viz.RED, viz.GRAY)
 ax.axhspan(-1, 1, color="#eeeeee", zorder=0)
 ax.vlines(x, SCs.low, SCs.high, color=colors, lw=0.5, alpha=0.35)
 ax.scatter(x, SCs.tau, c=colors, s=5, zorder=3)
 mi = SCs.index[SCs["main"]][0]
 ax.scatter([mi], [SCs.tau[mi]], s=90, color=viz.INK, marker="D", zorder=5, label="main specification")
 ax.axhline(0, color=viz.INK, lw=0.8)
-ax.set(ylabel="facing − turned difference (m)\\nwith 95% interval", xlim=(-8, len(SCs) + 8), xticks=[],
+ax.set(ylabel="facing − runs back difference (m)\\nwith 95% interval", xlim=(-8, len(SCs) + 8), xticks=[],
        title="1,215 sorted estimates (orange = interval excluding zero; grey band = ±1 m)")
 ax.title.set_size(10); ax.legend(frameon=False, fontsize=8, loc="upper left")
 ax2 = fig.add_subplot(gsp[1, 0], sharex=ax)
@@ -965,7 +965,7 @@ yrow, yt, yl = 0, [], []
 for dim, levels in dims:
     for lv in levels:
         sel = (SCs[dim] == lv).to_numpy() if dim == "thresholds" else np.isclose(SCs[dim].astype(float), float(lv))
-        ax2.scatter(x[sel], np.full(sel.sum(), yrow), s=3, marker="|", color=viz.ORANGE if lv == MAINV[dim] else viz.INK)
+        ax2.scatter(x[sel], np.full(sel.sum(), yrow), s=3, marker="|", color=viz.RED if lv == MAINV[dim] else viz.INK)
         yt.append(yrow); yl.append(f"{dim} = {lv}")
         yrow -= 1
     yrow -= 0.7
@@ -974,7 +974,7 @@ ax2.set_xlabel("the combinations, from the lowest to the highest estimate (in or
 ax3 = fig.add_subplot(gsp[:, 1])
 ax3.hist(100 * plac_sig, bins=20, color=viz.GRAY, orientation="horizontal")
 ax3.axhline(100 * p95, color=viz.INK, ls="--", lw=1, label="95th percentile of chance")
-ax3.axhline(100 * share_sig, color=viz.ORANGE, lw=2.5, label="true curve")
+ax3.axhline(100 * share_sig, color=viz.RED, lw=2.5, label="true curve")
 ax3.set(ylabel="% of significant combinations", xlabel="placebo curves", title="how many are significant by chance")
 ax3.title.set_size(10); ax3.legend(frameon=False, fontsize=8)
 plt.show()
@@ -986,7 +986,7 @@ for dim, _ in dims:
     print(f"  {dim}: {sig.groupby(dim).size().to_dict()}")
 print(f"with H = 3 s: positive estimates {(SC[SC.H == 3].tau > 0).mean():.0%}, median {SC[SC.H == 3].tau.median():+.2f} m, significant {SC[SC.H == 3].significant.sum()} of {(SC.H == 3).sum()}")"""))
 cells.append(md("""**Reading.**
-- **All 1,215 combinations are usable** (from 43 to 295 facing, from 166 to 744 turned; 1,525 distinct episodes in all). In the curve the main specification gives −0.03 m with a clustered interval (−1.29 … +1.24) almost equal to the bootstrap one of section 10.
+- **All 1,215 combinations are usable** (from 43 to 295 facing, from 166 to 744 runs back; 1,525 distinct episodes in all). In the curve the main specification gives −0.03 m with a clustered interval (−1.29 … +1.24) almost equal to the bootstrap one of section 10.
 - **The estimates are all small**: median +0.11 m, nine out of ten between −0.32 and +0.87 m. No choice moves the result much: the median estimate for every value of every choice is between −0.01 and +0.41 m.
 - **No common direction**: 69% positive and 31% negative, below the 80% threshold of the plan. If there is a tendency, it is **slightly positive** (delaying defenders would concede a few more metres, not fewer). With H = 3 s the other combinations lie almost all above our main one (83% positive, median +0.41 m), but they stay below 1 m and only 1 out of 243 is significant.
 - **The significant combinations are fewer than expected by chance**: 45 out of 1,215 (3.7%; 43 positive, 2 negative), against 5.6% on average and 7.1% at the 95th percentile of the curves with shuffled labels. They concentrate in the most restrictive definitions (0.6 s window, minimum speed 2 m/s, distance 10 m, horizon 1 s), i.e. with fewer episodes: they are the noise one expects from many tests, not an effect.
@@ -994,11 +994,11 @@ cells.append(md("""**Reading.**
 **Reading rule of the plan, criterion 3: not met** (69% with the same sign against the 80% required; 3.7% significant against 7.1% by chance).
 
 ## 13. Conclusion of 3b (main outcome)
-With all three criteria of the plan not met, the conclusion is: **in the 3 seconds after the first defender starts retreating, delaying or turning does not change in a demonstrable way how many metres the attack gains with the ball under control, in the same situation.** Differences larger than about 1.3 m are excluded by the main estimate; the result holds under controls 1–4, the placebo and all 1,215 threshold combinations. It is an association, not a cause.
+With all three criteria of the plan not met, the conclusion is: **in the 3 seconds after the first defender starts retreating, delaying or running back does not change in a demonstrable way how many metres the attack gains with the ball under control, in the same situation.** Differences larger than about 1.3 m are excluded by the main estimate; the result holds under controls 1–4, the placebo and all 1,215 threshold combinations. It is an association, not a cause.
 
 **Update of 25 November (sections 8b and 10c, added after the results).** The defender who later delays **holds his position already 2–3 seconds before** (drops back less and stops closing down), while the carrier goes slower: the two kinds of duel separate together. If the carrier's slowness is partly the defender's doing, controlling for it hides part of the effect: measuring the situation before the duel takes shape, or without the carrier speed, the estimate is steadily around **−1 m** (in 7 versions out of 10 between −0.8 and −1.25 m), always with zero inside the interval. The honest reading is therefore a **bracket**: between "no difference" (main estimate, −0.03 m) and "**a possible effect of about one metre less conceded by delaying defenders**", not demonstrated.
 
-**Next step**: place this possible effect in an **overall picture** of delaying against turning, with the other outcomes on the **attack's side** (defender beaten, line broken, ball recovered) and on the **teammates' side** (how many get back behind the ball, double-teaming), written in the plan before computing them."""))
+**Next step**: place this possible effect in an **overall picture** of delaying against running back, with the other outcomes on the **attack's side** (defender beaten, line broken, ball recovered) and on the **teammates' side** (how many get back behind the ball, double-teaming), written in the plan before computing them."""))
 
 cells.append(md("""## Results saved for the summary (notebook 08)"""))
 cells.append(code("""RESULTS = ROOT / "results"

@@ -17,7 +17,11 @@ If ``proposed_reading.csv`` (id, answer, confidence, reason: a proposed reading 
 without the key) is next to the key, it is shown beside each case.
 
 Output: ``labelling_page_3d.html`` next to the key (needs internet for three.js).
-Usage: .venv/bin/python scripts/make_validation_3d.py [set]   (no set: validation/, "v3": validation/v3/)
+Duels (validation v4, ``tipo == "duello"``, key from ``scripts/make_validation_duels.py``):
+from 0.5 s before to 1.2 s after the start of the retreat, with the marks "inizio" and
+"fine" on the 0.4 s that decide the study's group.
+
+Usage: .venv/bin/python scripts/make_validation_3d.py [set]   (no set: validation/, "v3" or "v4": that folder)
 """
 
 from __future__ import annotations
@@ -39,13 +43,17 @@ from bodystates.viewer import JOINTS, smooth_and_ground  # noqa: E402
 OUT = ROOT / "validation"
 CTX = 12          # 0.5 s around gaze windows
 MAX_MOVE = 75     # 3 s at most for movement clips
+DUEL_PRE, DUEL_POST = 12, 30      # duels (v4): 0.48 s before and 1.2 s after the start
 
 
 def clip(r) -> tuple[int, int, list[int] | None]:
-    """First and last frame of the clip and, for gaze, the clip indices of window start and end."""
+    """First and last frame of the clip and, for gaze and duels, the clip indices of window start and end."""
     if r.tipo == "sguardo":
         a, b = int(r.start) - CTX, int(r.end) + CTX
         return a, b, [CTX, b - a - CTX]
+    if r.tipo == "duello":           # validation v4: the first 0.4 s of a duel, from 0.5 s before to 1.2 s after
+        a, b = int(r.start) - DUEL_PRE, int(r.start) + DUEL_POST
+        return a, b, [DUEL_PRE, DUEL_PRE + int(r.end) - int(r.start) + 1]
     a, b = int(r.start), int(r.end)
     if b - a + 1 > MAX_MOVE:
         a = (a + b) // 2 - MAX_MOVE // 2

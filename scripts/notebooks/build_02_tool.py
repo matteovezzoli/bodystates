@@ -69,7 +69,7 @@ cells.append(md("""**Reading.** Near the ball defenders are still in 12% of fram
 cells.append(md("## 3. Consistency checks\n### 3a. Speed by way of moving\nPlayers moving backwards or sideways should be slower than those running forward."))
 cells.append(code("""mv = defenders[defenders.move.isin(["forward", "sideways", "backward"])]
 fig, ax = plt.subplots(figsize=(7, 3.2))
-for st, color in (("forward", viz.GRAY), ("sideways", viz.ORANGE), ("backward", viz.INK)):
+for st, color in (("forward", viz.GRAY), ("sideways", viz.RED), ("backward", viz.INK)):
     ax.hist(mv.loc[mv.move == st, "speed"].clip(upper=9), bins=np.arange(1, 9.01, 0.25), density=True,
             histtype="step", lw=2, color=color, label=st)
 ax.set(title="Defenders' speed by way of moving", xlabel="m/s", yticks=[])
@@ -191,7 +191,7 @@ for ax, b in zip(axs, rng.choice(long_blocks, 4, replace=False)):
     sw = sw_all[(sw_all.match_id == m_) & (sw_all.player_id == p_) & sw_all.frame.between(f0, f1)]
     sc = sc_all[(sc_all.match_id == m_) & (sc_all.player_id == p_) & sc_all.start.between(f0, f1)]
     for fr in sw.frame: ax.axvline((fr - f0) / 25, color="#555", lw=0.8)
-    for r in sc.itertuples(): ax.axvspan((r.start - f0) / 25, (r.end - f0) / 25, color="#eb6834", alpha=0.25, lw=0)
+    for r in sc.itertuples(): ax.axvspan((r.start - f0) / 25, (r.end - f0) / 25, color="#c8323c", alpha=0.25, lw=0)
     ax.set(ylim=(0, 180), yticks=[0, 45, 90, 135, 180], ylabel="head–ball (°)")
     ax.set_title(f"{seg.name.iloc[0]} ({seg.role.iloc[0]}) · time on the ball {on.mean():.0%} · "
                  f"{len(sw)} switches · {len(sc)} scans", fontsize=9, loc="left")
@@ -353,6 +353,54 @@ The remaining error is almost always the same: **ball check against scan**. In a
 
 **What follows.** The ball check stays in the tool as an **experimental** event, with these numbers declared, and does not enter the tactical study. Gaze is described with the three numbers of section 4c. A possible future improvement: classify each gaze switch by the prevailing state over a longer window (for example ±1 s)."""))
 
+cells.append(md("""### 7e. Validation version 4 (1 December): the groups of the tactical study, blind
+The tactical study (notebooks 03–07) splits the duels by what the first defender does in the **first 0.4 s** of his retreat: `runs back` (he runs with his chest where he runs) or `facing` (he moves sideways or backwards, facing the play). Validation v2 checked the way of moving on episodes of any player, with a proposed reading next to each case; this check is on **the duels of the study themselves, blind**.
+
+`scripts/make_validation_duels.py` drew 40 of the 541 duels, **20 per group** (seed 2027), leaving out the 18 duels the author had already seen (the chapters and the random examples of the 3D viewer, the two duels of figure 1). Each duel is shown in 3D from 0.5 s before to 1.2 s after the start, with the marks "inizio" and "fine" on the 0.4 s that decide the group (`validation/v4/labelling_page_3d.html`). The author said how the defender moves between the marks (runs, sideways, backwards, or `?`), **without any proposed reading and without the key** (`validation/v4/author_labels.csv`). Runs = `runs back`; sideways or backwards = `facing`.
+
+Because the duels were drawn 20 per group of the tool, the share of agreement within each group estimates directly how often the tool's group is right when it says `facing` and when it says `runs back` (the PPV and NPV of notebook 09, with the author's eye as the reference)."""))
+cells.append(code("""k4 = pd.read_csv(ROOT / "validation" / "v4" / "key.csv", dtype={"id": str})
+v4 = k4.merge(pd.read_csv(ROOT / "validation" / "v4" / "author_labels.csv", dtype=str, keep_default_na=False), on="id")
+v4 = v4.assign(tool=v4.gruppo, way=v4.label.map(LAB))
+v4["author"] = v4.way.map({"forward": "runs back", "sideways": "facing", "backward": "facing", "?": "?"})
+display(pd.crosstab(v4.tool.rename("group of the tool"), v4.way.rename("the author sees")))
+ok = v4[v4.author != "?"].reset_index(drop=True)
+print(f"Unclear for the author: {(v4.author == '?').sum()} of {len(v4)} "
+      f"({(v4[v4.author == '?'].tool == 'facing').sum()} facing, {(v4[v4.author == '?'].tool == 'runs back').sum()} runs back for the tool)")
+print(f"Same group, clear cases: {wilson((ok.author == ok.tool).sum(), len(ok))}")
+for g, d in ok.groupby("tool"):
+    print(f"  the tool says {g}: the author agrees in {wilson((d.author == g).sum(), len(d))}")
+
+def kappa(t, u):
+    po = (t == u).mean(); pe = sum((t == v).mean() * (u == v).mean() for v in ("facing", "runs back"))
+    return (po - pe) / (1 - pe)
+def dilution(d):
+    \"\"\"PPV + NPV − 1 with the author's eye as the reference: how much a difference between the tool's groups is diluted.\"\"\"
+    return (d[d.tool == "facing"].author == "facing").mean() + (d[d.tool == "runs back"].author == "runs back").mean() - 1
+rng = np.random.default_rng(2027)
+boot_k, boot_f = [], []
+for _ in range(4000):          # cases resampled within each group of the tool, as they were drawn
+    b = pd.concat([g.sample(len(g), replace=True, random_state=rng.integers(1 << 31)) for _, g in ok.groupby("tool")])
+    boot_k.append(kappa(b.tool.to_numpy(), b.author.to_numpy())); boot_f.append(dilution(b))
+lo_k, hi_k = np.percentile(boot_k, [2.5, 97.5]); lo_f, hi_f = np.percentile(boot_f, [2.5, 97.5])
+print(f"Cohen's kappa: {kappa(ok.tool.to_numpy(), ok.author.to_numpy()):.2f} (95% {lo_k:.2f} to {hi_k:.2f})")
+print(f"Dilution factor PPV + NPV − 1: {dilution(ok):.2f} (95% {lo_f:.2f} to {hi_f:.2f}); "
+      f"counting the unclear cases as disagreements: {dilution(v4.assign(author=v4.author.replace('?', 'unclear'))):.2f}")"""))
+cells.append(code("""# the cases that do not agree, with the median angles of the tool over the 0.4 s
+odd = v4[(v4.author == "?") | (v4.author != v4.tool)].copy()
+odd["chest_run"] = odd.apply(episode_median, axis=1, col="chest_vs_run")
+odd["head_chest"] = odd.apply(episode_median, axis=1, col="head_vs_chest")
+odd["speed"] = odd.apply(lambda r: float(np.nanmedian(S[(S.match_id == r.match_id) & (S.player_id == r.player_id)
+                                                        & S.frame.between(r.start, r.end)].speed)), axis=1)
+odd[["id", "tool", "way", "chest_run", "head_chest", "speed"]].round(1)"""))
+cells.append(md("""**Reading.** The author and the tool put the duel in the same group in **30 of the 35 clear cases** (86%, interval 71–94%; Cohen's kappa 0.72, 95% 0.49 to 0.94). The errors are not symmetric:
+- when the tool says **`facing`**, the author agrees in **16 of 17** cases (94%); the one exception (d027) has the chest at 71° from the run, just above the 60° threshold;
+- when the tool says **`runs back`**, the author agrees in **14 of 18** (78%). The four exceptions are all of the same kind: the tool sees the chest within 8–49° of the run (well inside "runs"), the author sees a defender moving sideways. The head–chest angle is not systematically large (9–42°), so this is not mainly the face-versus-shoulders difference found in v2. We did not look at these cases again, to keep the check blind; possible reasons are that the eye judges "sideways" from the path across the pitch or from the steps of the legs, while the shoulders stay aligned with the run.
+
+Five duels were unclear for the author: a defender who goes backwards and then runs (d004), one who mixes backwards and sideways steps (d021), one who is walking (d020, 1.6 m/s), and two without a note.
+
+**What follows for the study.** If the author's eye is taken as the reference and the errors do not depend on what happens later in the duel, comparing the tool's groups dilutes a true difference by the factor PPV + NPV − 1 = **0.72** (95% 0.49 to 0.94; 0.50 if the unclear cases are counted as disagreements), as derived in notebook 09. The differences estimated in the study (metres, double-team) would therefore be, if anything, **smaller in size than the true ones, not larger**: the double-team difference of about +10 points is not produced by errors of this kind. Limits: 35 clear cases, hence wide intervals; a single person labelling; and with so few cases we cannot check whether the errors depend on the outcome."""))
+
 cells.append(md("""## 8. Summary
 - The tool produces three states per player and frame in a few seconds per match, with a cache in `data/derived/`.
 - It works where pose exists, i.e. **near the ball**; far from the ball the states are almost always unknown.
@@ -361,7 +409,8 @@ cells.append(md("""## 8. Summary
 - The first scan rule was too loose (defenders passed by the ball, heads held side-on around 60°). **Final definition** (section 4b): Jordet look around; gaze described in three numbers (section 4c).
 - **Validation v2** (section 7c, body in 3D; the author's labels on a proposed reading): movement 42/45, 60°/120° threshold confirmed; gaze 53/60, with ball, away and scans 45/45 and **ball check 8/15** → ball-check rule tightened (section 4b).
 - **Validation v3** (section 7d, 25 new cases labelled blind by the author): 9 of the 15 kept ball checks are ball checks (60%, interval 36–80%), 7 of the 9 dropped ones are not. The ball check remains an **experimental** event: it is confused with a scan when the "base" state is unclear.
-- The author's v2 labels are not independent of the proposed reading (changed in 4 cases out of 105): this is declared."""))
+- The author's v2 labels are not independent of the proposed reading (changed in 4 cases out of 105): this is declared.
+- **Validation v4** (section 7e, 40 duels of the tactical study labelled blind by the author, 20 per group): same group in 30 of 35 clear cases (kappa 0.72). When the tool says `facing` the author agrees in 16/17, when it says `runs back` in 14/18 (the exceptions look sideways to the eye). Dilution factor 0.72: the differences of the study are, if anything, underestimated in size."""))
 
 nb.cells = cells
 path = str(NB / "02_tool_validation.ipynb")

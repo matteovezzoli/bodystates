@@ -9,7 +9,7 @@ nb.metadata = {"kernelspec": {"display_name": "Python 3 (.venv)", "language": "p
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = []
 
-cells.append(md("""# 08 · Summary: delaying or turning, from the duel to the end of the attack
+cells.append(md("""# 08 · Summary: delaying or running back, from the duel to the end of the attack
 
 This notebook computes nothing new. It reads the estimates saved by notebooks 04–07 (`results/`) and puts them side by side, in the order in which things happen on the pitch:
 1. **the duel** (first 3 s): what the attack gains, what the defence gets;
@@ -17,7 +17,7 @@ This notebook computes nothing new. It reads the estimates saved by notebooks 04
 3. **the teammates**: who arrives and how;
 4. **until the end of the attack** (at most 10 s): danger and recovery.
 
-Every number is the **facing − turned** difference *in the same situation* (context 1 s before the start, carrier acceleration, match), with the carrier speed among the controls; the version without it is shown alongside. All are associations in two matches.
+Every number is the **facing − runs back** difference *in the same situation* (context 1 s before the start, carrier acceleration, match), with the carrier speed among the controls; the version without it is shown alongside. All are associations in two matches.
 
 **How solid each result is.** Each analysis has its own joint 95% band, computed over the family of estimates of that analysis (for example the 36 estimates of the whole duel in notebook 05). In the table:
 - **holds**: the joint band excludes zero at least at one instant (and, where a grid of thresholds was run, the grid confirms it);
@@ -90,7 +90,7 @@ for stage, label, nbk, sec, meas, t, grid, override, note in CLAIMS:
         robust = (f"grid: {same:.0%} same sign, {g.grid_significant:.0%} significant vs {g.placebo_p95:.0%} by chance "
                   f"({'confirmed' if grid_ok else 'not confirmed'}); median {g.grid_median:+.2f}, at H = 3 s {g.grid_median_H3:+.2f}")
     verdict = override or ("holds" if joint_at else ("signal" if point else "no difference"))
-    rows.append({"stage": stage, "finding": label, "unit": r.unit, "at (s)": t, "facing − turned": r.tau,
+    rows.append({"stage": stage, "finding": label, "unit": r.unit, "at (s)": t, "facing − runs back": r.tau,
                  "95% interval": f"{r.low:+.3g} … {r.high:+.3g}", "joint band excludes zero at (s)": ", ".join(joint_at) or "never",
                  "without carrier speed": f"{a.tau:+.3g}" if a is not None else "", "grid and placebo": robust,
                  "verdict": verdict, "note": note, "where": f"notebook {nbk} § {sec}",
@@ -116,7 +116,7 @@ pd.DataFrame(rows).set_index("finding")"""))
 
 cells.append(md("""## The whole picture in one figure
 Each row is one finding, at the instant shown in the table. To put different units on one axis, every difference is divided by the "small in practice" threshold of the plan (1 m, 5 percentage points, 0.25 teammates, 0.25 m/s, 0.005 EPV): the grey band (−1, +1) is "small in practice". Thin line: 95% interval; thick light bar: joint band. Orange: holds; light orange: holds at the limit; dark grey: signal; grey: no difference; hollow: a difference that is not counted as an effect."""))
-cells.append(code("""COL = {"holds": viz.ORANGE, "holds, at the limit": "#f3a37f", "signal": viz.INK, "no difference": viz.GRAY,
+cells.append(code("""COL = {"holds": viz.RED, "holds, at the limit": "#e0727a", "signal": viz.INK, "no difference": viz.GRAY,
        "not an effect": viz.GRAY, "isolated point": viz.GRAY}
 fig, ax = plt.subplots(figsize=(11, 9.5), layout="constrained")
 y = np.arange(len(S))[::-1]
@@ -126,9 +126,9 @@ for yy, (_, r) in zip(y, S.iterrows()):
     ax.hlines(yy, r._jl / k, r._jh / k, color=col, alpha=0.25, lw=8)
     ax.hlines(yy, r._low / k, r._high / k, color=col, lw=1.6)
     hollow = r.verdict in ("not an effect", "isolated point")
-    ax.scatter(r["facing − turned"] / k, yy, s=60, zorder=3, color="white" if hollow else col, edgecolors=col, linewidths=1.5)
+    ax.scatter(r["facing − runs back"] / k, yy, s=60, zorder=3, color="white" if hollow else col, edgecolors=col, linewidths=1.5)
     fmt = {"m": "{:+.2f} m", "pp": "{:+.1f} pp", "teammates": "{:+.2f} teammates", "m/s": "{:+.2f} m/s", "EPV": "{:+.3f} EPV"}[r.unit]
-    ax.text(6.6, yy, fmt.format(r["facing − turned"]), va="center", fontsize=8, color=viz.MUTED)
+    ax.text(6.6, yy, fmt.format(r["facing − runs back"]), va="center", fontsize=8, color=viz.MUTED)
 ax.set_yticks(y, [f"{r.finding} ({r['at (s)']:g} s)" for _, r in S.iterrows()], fontsize=8.5)
 stages = S.stage.tolist()
 for i in range(1, len(stages)):
@@ -138,8 +138,8 @@ for st in dict.fromkeys(stages):
     idx = [i for i, s in enumerate(stages) if s == st]
     ax.text(-6.9, y[idx[0]] + 0.35, st, fontsize=9, color=viz.INK, fontweight="bold", va="bottom")
 ax.set_xlim(-7, 7.6)
-ax.set_xlabel("facing − turned, in units of the 'small in practice' threshold (grey band = small in practice)")
-ax.set_title("delaying (facing the play) against turning and running, in the same situation", fontsize=11)
+ax.set_xlabel("facing − runs back, in units of the 'small in practice' threshold (grey band = small in practice)")
+ax.set_title("delaying (facing the play) against running back, in the same situation", fontsize=11)
 fig.savefig(ROOT / "results" / "summary.png", dpi=120, bbox_inches="tight")   # also shown by the 3D viewer
 plt.show()"""))
 cells.append(md("""**Reading.**
@@ -148,7 +148,7 @@ cells.append(md("""**Reading.**
 - **The teammates.** The nearest teammate behaves in the same way (approach speed, covering, double-teams made by him: no difference); the extra double-teams come from teammates who were farther away (+9.8 at 3 s, at the limit of the joint band). The second defender's chest towards the ball at 3 s is an isolated point.
 - **Until the end of the attack (10 s).** No difference in shots, ball in the box, recoveries or EPV; the estimates lean towards a more open duel (+6 points of shots, +5 of recoveries), with zero inside every interval.
 
-**In one sentence.** In these two matches, delaying rather than turning is associated with more help on the ball, brought by teammates who arrive from farther away; it is not associated with fewer metres, fewer line-breaking passes or less danger by the end of the attack. The double-team difference goes in the same direction in both matches (+11 and +17 points), although one of the four defending teams does not show it. All are associations; the analyses added after the first results are declared in `docs/PLAN_3B.md`."""))
+**In one sentence.** In these two matches, delaying rather than running back is associated with more help on the ball, brought by teammates who arrive from farther away; it is not associated with fewer metres, fewer line-breaking passes or less danger by the end of the attack. The double-team difference goes in the same direction in both matches (+11 and +17 points), although one of the four defending teams does not show it. All are associations; the analyses added after the first results are declared in `docs/PLAN_3B.md`."""))
 
 nb.cells = cells
 path = str(NB / "08_summary.ipynb")

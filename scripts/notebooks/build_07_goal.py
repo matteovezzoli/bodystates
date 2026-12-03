@@ -16,8 +16,8 @@ cells.append(md("""# 07 · Does delaying protect the goal?
 The measures were written in the plan (`docs/PLAN_3B.md`, "does delaying protect the goal?") before computing them.
 
 **Two parts.**
-- **Sections 1–6: checking the measures. Here the group (facing or turned) never appears**: we check the measures on all episodes together and on possessions drawn at random.
-- **Section 7: the comparison** between delaying and turning, with the decisions written in the plan beforehand."""))
+- **Sections 1–6: checking the measures. Here the group (facing or runs back) never appears**: we check the measures on all episodes together and on possessions drawn at random.
+- **Section 7: the comparison** between delaying and running back, with the decisions written in the plan beforehand."""))
 
 cells.append(code("""import sys
 from pathlib import Path
@@ -75,7 +75,7 @@ print(f"EPV at the start of the carrier's possession: mean {G.epv_start.mean():.
 cells.append(md("""**Reading.** Before the first possession of the attack ends, the EPV gain does not exist: it is missing in 48% of the episodes at 2 s and in 16% at 4 s, and in at most 6% from 6 s on. Measuring it at 2 and 4 s would compare only the duels in which the carrier has already released the ball, a selected subset. By 10 s the average gain is +0.016, on a starting value of 0.037 (standard deviation of the gain 0.032)."""))
 
 cells.append(md("""## 4. Expected precision of the comparison
-Half-width of a 95% interval for a facing − turned difference with 148 and 393 episodes, computed only from the overall frequencies at 10 s (no groups)."""))
+Half-width of a 95% interval for a facing − runs back difference with 148 and 393 episodes, computed only from the overall frequencies at 10 s (no groups)."""))
 cells.append(code("""k = np.sqrt(1 / 148 + 1 / 393)
 rows = []
 for name, p in [("shot", (G.t_shot <= 10).mean()), ("ball in the box", (G.t_box <= 10).mean()), ("ball recovered", (G.t_recovered <= 10).mean())]:
@@ -112,7 +112,7 @@ for ax, r in zip(axs.ravel(), ex.itertuples()):
             ax.annotate("", xy=(xs[0], ys[0]), xytext=prev, arrowprops=dict(arrowstyle="-|>", color=viz.BLUE, lw=1.3, ls="--"))
         ax.plot(xs, ys, color=viz.INK, lw=2)
         if p.end_type == "shot" and int(p.pose_end) <= end:
-            ax.scatter([xs[-1]], [ys[-1]], marker="*", s=260, color=viz.ORANGE, ec=viz.INK, zorder=6)
+            ax.scatter([xs[-1]], [ys[-1]], marker="*", s=260, color=viz.RED, ec=viz.INK, zorder=6)
         prev = (xs[-1], ys[-1]); pts += list(zip(xs, ys))
     pts = np.array(pts)
     ax.scatter([pts[0, 0]], [pts[0, 1]], s=70, color=viz.INK, zorder=5)
@@ -138,7 +138,7 @@ The measures work. Three points emerged from the check; they must be decided **b
 cells.append(md("""## 7. The comparison: does delaying protect the goal?
 **From here on the group is used**, with the decisions above (`docs/PLAN_3B.md`).
 
-- **Episodes**: the 541 of the main specification (148 facing, 393 turned).
+- **Episodes**: the 541 of the main specification (148 facing, 393 runs back).
 - **Measures**: shot, ball in the box and ball recovered by 2, 4, 6, 8, 10 s (percentage points); EPV gain by 6, 8, 10 s.
 - **Model**: as in notebook 05 § 7 (context at −1 s, carrier acceleration, match), plus the EPV at the start of the carrier's possession for the EPV gain and "carrier already in the box" for the box. Two versions, with and without the carrier speed.
 - **Uncertainty**: one bootstrap by possession (2,000) for the 18 estimates; pointwise 95% intervals and a joint band over the 18.
@@ -162,7 +162,7 @@ SPECS = {  # name: (label, unit, expected direction if delaying protects the goa
     "recovered": ("ball recovered", "pp", +1, [], TALL, lambda d, t: 100.0 * (d.t_recovered <= t)),
     "epv": ("EPV gain", "EPV", -1, ["epv_start"], TEPV, lambda d, t: d[f"epv_gain_{t:g}"]),
 }
-print(f"episodes: {len(C)} ({C.D.sum()} facing, {(1 - C.D).sum()} turned) in {C.poss.nunique()} possessions")
+print(f"episodes: {len(C)} ({C.D.sum()} facing, {(1 - C.D).sum()} runs back) in {C.poss.nunique()} possessions")
 
 def design(df, covs):
     M, _ = stats.design(df, covs, ["match_id"])
@@ -208,8 +208,8 @@ for name, (label, unit, expected, _, times, f) in SPECS.items():
     r, a = main.loc[(name, 10.0)], alt.loc[(name, 10.0)]
     s_ = 1 if r.joint_low > 0 else (-1 if r.joint_high < 0 else 0)
     V[name] = "includes zero" if s_ == 0 else ("excludes zero, expected direction" if s_ == expected else "excludes zero, OPPOSITE direction")
-    rows.append({"measure (by 10 s)": label, "unit": unit, "turned: mean": f(C[C.D == 0], 10.0).mean(), "facing: mean": f(C[C.D == 1], 10.0).mean(),
-                 "expected if delaying protects": WORD[expected], "facing − turned": r.tau,
+    rows.append({"measure (by 10 s)": label, "unit": unit, "runs back: mean": f(C[C.D == 0], 10.0).mean(), "facing: mean": f(C[C.D == 1], 10.0).mean(),
+                 "expected if delaying protects": WORD[expected], "facing − runs back": r.tau,
                  "pointwise 95%": f"{r.low:+.3f} … {r.high:+.3f}" if unit == "EPV" else f"{r.low:+.1f} … {r.high:+.1f}",
                  "joint 95%": f"{r.joint_low:+.3f} … {r.joint_high:+.3f}" if unit == "EPV" else f"{r.joint_low:+.1f} … {r.joint_high:+.1f}",
                  "reading": V[name], "duels used": int(r.n),
@@ -229,18 +229,18 @@ for ax, (name, (label, unit, expected, _, times, _)) in zip(axs, SPECS.items()):
     t = m.index.to_numpy(float)
     ax.axhspan(-PRACT[unit], PRACT[unit], color="#eeeeee", zorder=0)
     ax.axhline(0, color=viz.INK, lw=0.8)
-    ax.fill_between(t, m.joint_low, m.joint_high, color=viz.ORANGE, alpha=0.18, lw=0)
-    ax.vlines(t, m.low, m.high, color=viz.ORANGE, lw=1.2)
-    ax.plot(t, m.tau, color=viz.ORANGE, lw=2.2, marker="o", ms=4, label="with carrier speed")
+    ax.fill_between(t, m.joint_low, m.joint_high, color=viz.RED, alpha=0.18, lw=0)
+    ax.vlines(t, m.low, m.high, color=viz.RED, lw=1.2)
+    ax.plot(t, m.tau, color=viz.RED, lw=2.2, marker="o", ms=4, label="with carrier speed")
     ax.plot(t, a.tau, color=viz.GRAY, lw=1.4, ls="--", marker="o", ms=3, label="without carrier speed")
     arrow = {-1: "↓ expected if delaying protects", 1: "↑ expected if delaying protects"}[expected]
     ax.set_title(f"{label} ({unit})\\n{arrow}", fontsize=9.5); ax.set_xlabel("seconds from the start"); ax.set_xlim(1, 11)
 axs[0].legend(fontsize=8, loc="lower left")
-fig.suptitle("facing − turned difference in the same context (shaded: joint band over 18 estimates)", x=0.01, ha="left", fontsize=10.5)
+fig.suptitle("facing − runs back difference in the same context (shaded: joint band over 18 estimates)", x=0.01, ha="left", fontsize=10.5)
 plt.show()"""))
 cells.append(md("""**Reading.**
 - **Reading rule of the plan: no evidence that delaying is associated with less danger.** No estimate excludes zero with the joint band (critical value 2.92).
-- **If anything, the estimates point the other way.** By 10 s, in the same context, the facing duels have about **+6 points of shots** (14% of the turned duels, 19% of the facing ones), +5 of ball in the box and +0.003 of EPV: slightly *more* danger, not less. For the shots the pointwise interval touches zero at 6 and 10 s and just excludes it at 8 s (+0.3 … +11.5), but none of this survives the joint band. Without the carrier speed the estimates are smaller (+4 points of shots).
+- **If anything, the estimates point the other way.** By 10 s, in the same context, the facing duels have about **+6 points of shots** (14% of the runs-back duels, 19% of the facing ones), +5 of ball in the box and +0.003 of EPV: slightly *more* danger, not less. For the shots the pointwise interval touches zero at 6 and 10 s and just excludes it at 8 s (+0.3 … +11.5), but none of this survives the joint band. Without the carrier speed the estimates are smaller (+4 points of shots).
 - **Recoveries**: also about +5 points (31% → 37%), with zero inside. More recoveries and slightly more shots at the same time are consistent with a more open duel.
 - **Precision, as expected from section 4**: the joint intervals are wide (shots from −3.5 to +15.4 points). We can exclude that delaying halves the shots; small effects cannot be seen.
 
