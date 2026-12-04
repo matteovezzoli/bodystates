@@ -1,6 +1,6 @@
 # Repository guide
 
-How the repository is organised, how to set it up step by step and how to use the package. The project itself is described in the [README](../README.md); the idea and its history in [IDEA.md](IDEA.md); the plan of the tactical study, written before the results, in [PLAN_3B.md](PLAN_3B.md).
+How the repository is organised, how to set it up step by step and how to use the package. The project itself is described in the [README](../README.md); the plan of the tactical study, written before the results, in [PLAN_3B.md](PLAN_3B.md).
 
 ## Structure
 ```
