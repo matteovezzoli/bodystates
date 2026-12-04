@@ -273,10 +273,11 @@ def figure1_pair(d: pd.DataFrame) -> tuple[list[tuple[int, dict]], dict]:
         specs.append((int(r.match_id), sp))
     v = lambda r, k: float(r[k])  # noqa: E731
     text = (f"Two duels chosen by a rule, not by eye: clear cases in open play (own half, outside the box, the first defender in "
-            f"front of the carrier, chest towards the ball or back to it for the whole first 0.4 s), and the pair whose tracking is "
-            f"the most similar. Both retreat about {min(v(f, 'goal_dist'), v(t, 'goal_dist')):.0f} m from their goal, about "
-            f"{v(f, 'angle_to_goal'):.0f}° and {v(t, 'angle_to_goal'):.0f}° from the line to it, at {v(f, 'speed_post'):.1f} and "
-            f"{v(t, 'speed_post'):.1f} m/s. <b>For the tracking it is almost the same run; the body shows two different choices.</b> "
+            f"front of the carrier; in the first 0.4 s the chest never turned away from the ball and, at one instant, the chest at "
+            f"the ball (facing the play) or where he runs (running back), with the head on the ball), and the pair whose tracking "
+            f"is the most similar. They run at {v(f, 'speed_post'):.1f} and {v(t, 'speed_post'):.1f} m/s, {v(f, 'angle_to_goal'):.0f}° "
+            f"and {v(t, 'angle_to_goal'):.0f}° from the line to their goal, {v(f, 'dist_carrier'):.1f} and {v(t, 'dist_carrier'):.1f} m "
+            f"from the carrier. <b>For the tracking it is almost the same run; the body shows two different choices.</b> "
             f"Switch between <i>what the tracking sees</i> and <i>what the body shows</i>.")
     pair = {"id": "pair-1", "title": "Same run, different body", "kind": "the two duels of figure 1",
             "left": "pair-facing", "right": "pair-runs-back",

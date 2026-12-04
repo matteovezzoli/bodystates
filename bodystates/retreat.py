@@ -1,4 +1,4 @@
-"""The first defender retreating in front of the ball carrier: does he face the play or turn and run?
+"""The first defender retreating in front of the ball carrier: does he face the play or run back?
 
 Definitions (pose clock, 25 fps):
 

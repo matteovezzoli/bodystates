@@ -1,98 +1,88 @@
-# Analytics Cup 2.0 — the defender's body
+# Delaying doesn't save metres. It brings help.
 
-Work for the PySport × SkillCorner Analytics Cup 2.0. Idea and history in [docs/IDEA.md](docs/IDEA.md); plan of the tactical study in [docs/PLAN_3B.md](docs/PLAN_3B.md).
+An open tool that reads every player's body from SkillCorner pose, and what it says about defenders who delay (A-League 2024/25, two matches).
 
-> Working README. The submission README (English, ≤ 1000 words, max 2 figures, written by the author and aligned with the ≤ 3-minute video) will be written at the end.
+[3-minute video](VIDEO_LINK) · [3D viewer](VIEWER_LINK) · [Reproduce](#reproduce)
 
-## Structure
-```
-bodystates/        Python package
-  extract.py       streaming reader of the Body Pose files → parquet tables
-  match.py         metadata, events, players on the pitch, attacking direction
-  paths.py         where the raw and derived data live
-  pose.py          shoulder, head and hip orientation from the 29 points, with reliability filters
-  motion.py        running direction and speed from positions
-  geometry.py      angles and circular mean
-  states.py        BODY STATES per player and frame: move, facing, gaze, episodes, scans, gaze profile
-  retreat.py       episodes of the first defender retreating in front of the carrier (facing / runs back) and their context
-  outcomes.py      metres gained by the attack with the ball under control
-  duel.py          the whole duel: beaten, line broken, recovery, teammates behind the ball, double-team, second defender
-  danger.py        until the end of the attacking possession: shot, ball in the box, EPV, recovery
-  stats.py         OLS, logistic regression, SMD, cluster-robust standard errors (numpy only)
-  viz.py           figures: pitch, compasses, filmstrips, outcome chains, duels
-  from_tracking.py positional features to recognise the defender's choice without pose (notebook 09)
-  viewer.py        3D viewer: clips of any pose match with every player's body and body states
-  viewer_template.html  the viewer page (three.js), one small file per clip
-notebooks/         02_tool_validation, 03_delay_when, 04_delay_effect, 05_duel_picture,
-                   06_second_defender, 07_protect_goal, 08_summary, 09_from_tracking
-results/           small tables of the main estimates, written by notebooks 04–07 and read by 08
-figures/           figure1.png and figure2.png of the README (scripts/make_figure1.py, make_figure2.py)
-viewer/            the 3D viewer (index.html + manifest.js + clips/), built by scripts/make_viewer.py
-scripts/           reproduce.sh, get_data.py, figures, viewer, validation sets; notebooks/ builds and runs the notebooks
-tests/             automated tests (.venv/bin/python -m pytest)
-validation/        validation samples, keys and the author's labels (v1/, v2 at the top level, v3/)
-docs/              project notes
-data/              SkillCorner data (never on GitHub)
-```
+## In short
 
-## Reading order of the notebooks
-1. `08_summary`: every finding on one page, with how solid it is (reads the estimates saved by 04–07).
-2. `02_tool_validation`: the tool of body states and its validation against the author's labels.
-3. `04_delay_effect` (metres gained by the attack, the outcome planned first) and `05_duel_picture` (the whole duel: the double-team, with placebo, grid of thresholds and a check by match).
-4. Supporting: `03_delay_when` (who delays and when: the 541 duels), `06_second_defender` (who brings the help), `07_protect_goal` (until the end of the attack), `09_from_tracking` (how far tracking alone recognises the choice).
+An opponent receives in midfield and runs at you. You can turn and sprint back towards your goal, or back off in front of him, facing the ball, and delay. What does delaying actually get you?
 
-## Reproduce everything
-One command, from a clean copy of the repository (needs internet and Python 3.9 or newer):
-```bash
-bash scripts/reproduce.sh                      # or: PYTHON=python3.12 bash scripts/reproduce.sh
-```
-It creates `.venv` with the exact versions, downloads and extracts the data, runs the tests, executes the notebooks in order,
-draws the two README figures (figure 1 needs a Chromium-based browser for its 3D images) and builds the 3D viewer.
-The steps one by one:
+To tracking data both choices look like the same run: from positions alone, a delaying defender is recognised only about 6 times in 10. Body pose shows the difference.
 
-## Setup
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip      # old pips cannot install the package in editable mode
-.venv/bin/pip install -r requirements.txt          # exact versions of the results + the package (bodystates)
-.venv/bin/python scripts/get_data.py               # SkillCorner data (~1.3 GB) into data/, then extraction (~1 min per match)
-```
-`get_data.py` downloads from the official sources only what the code reads: for matches 1925299 and 1996435, `<id>_match.json` and `<id>_dynamic_events.csv` from github.com/SkillCorner/opendata (no tracking: the pose files already hold every player's position at 25 fps) and `<id>.jsonl.zip` from huggingface.co/datasets/SkillCorner/opendata-bodypose.
-To use only the package elsewhere: `pip install .` (looser minimum versions, see `pyproject.toml`). Code under the MIT license (`LICENSE.md`); the SkillCorner data keep their own terms.
-The 3D viewer (open `viewer/index.html` in a browser; it loads three.js from the internet). It also shows the study's results (the figure of notebook 08 and, under each chapter, the finding it illustrates), so build it after notebooks 04–08:
-```bash
-.venv/bin/python scripts/make_viewer.py                 # chapters, 12 random examples, one moment
-.venv/bin/python scripts/make_viewer.py --all-duels     # every duel of the study
-.venv/bin/python scripts/make_viewer.py --clip 1925299:30000:30200   # any window of pose frames
-```
-Notebooks are built and executed from their scripts, in order (08 reads the results written by 04–07), e.g.:
-```bash
-.venv/bin/python scripts/notebooks/build_02_tool.py
-```
-The two README figures (after the notebooks; figure 1 finds a Chromium-based browser by itself, or takes `--chrome PATH`):
-```bash
-.venv/bin/python scripts/make_figure1.py      # the same run for the tracking, two bodies (rule-based choice of the two duels)
-.venv/bin/python scripts/make_figure2.py      # metres the same, help more often
-```
+Across 541 duels, the attack gains the same ground within 3 seconds either way. But when the defender delays, a teammate steps in on the ball carrier in 44% of duels, against 30% when he runs back.
 
-## Using the package
+## Why it matters
+
+Within the core tactical principles of the FUT-SAT framework (Costa et al., 2011), delay is the primary responsibility of the defender closest to the ball: slowing down the ball carrier's progression to limit space and buy time for teammates to organise defensive coverage. Testing this needs the body: positions alone do not reliably show who delays.
+
+## The tool: body states for every player
+
+`bodystates` turns the 29 joints of SkillCorner pose into three states, for every player, 25 times a second:
+
+- **move**: runs forward, sideways, backwards or still, from the angle between his run and his chest (under 60° forward, 60–120° sideways, over 120° backwards);
+- **chest**: towards the ball, side-on or turned away;
+- **head**: on the ball or away, summed up as time on the ball, gaze switches and scans.
+
+Checked by eye on the bodies in 3D: movement agreed in 42 of 45 cases (with a proposed reading in view); a blind check on the study's duels put 30 of 35 clear cases in the same group (kappa 0.72).
+
+![Figure 1](figures/figure1.png)
+
+*Figure 1. Almost the same run for the tracking, two ways of moving for the body. The pair was chosen by a rule, not by eye.*
+
+## The question and how I measured it
+
+The first defender is the closest defender goal-side of the carrier, within 15 m, retreating towards his goal for at least 0.4 s: 541 duels in the two matches. The first 0.4 s decide the group: **facing the play** (sideways or backwards: he delays, 148 duels) or **runs back** (running forward, chest where he runs, 393). Those who run back usually keep the ball in view: only 4% turn their back to it.
+
+Over the next 3 seconds I measured the metres gained by the attack with the ball under control (the main outcome, fixed in the plan before looking at results), whether a teammate steps in on the carrier (a SkillCorner engagement starting after the duel starts), when the carrier lets the ball go, and passes that break a line.
+
+The groups are compared in the same situation: distance to the carrier, his speed and distance from goal, teammates behind the ball (all 1 second before), his acceleration just before, and the match. Intervals resample possessions; a joint band covers the six instants from 0.5 to 3 s. Everything was repeated over 1,215 combinations of thresholds, against shuffled groups (placebo) and match by match. The outcomes beyond metres were added after the first result, as the plan states.
+
+## What I found
+
+![Figure 2](figures/figure2.png)
+
+*Figure 2. Facing the play minus running back, in the same situation, from 0.5 to 3 seconds.*
+
+- **Metres: no difference.** −0.03 m at 3 s (95% interval −1.29 to +1.31): differences beyond about 1.3 m are ruled out.
+- **Help: about 10 points more.** A teammate steps in 13.9 points more often at 3 s (+5.2 to +23.0). Over the 1,215 threshold choices the typical value is about +10, positive in 1,214; no placebo run of 1,000 went as far from zero; same direction in both matches.
+- **From further away.** The extra help comes mostly from teammates other than the nearest one (at the limit).
+- **The carrier releases the ball sooner.** At 3 s he still has the ball in 19% of duels against 28% (at the limit).
+- **A possible cost.** Passes that break a line rise by about 5 points, from about 5% to 10%: a signal, not a proven effect.
+- Until the end of the attack (10 s), no evidence of more or less danger.
+
+## What it means
+
+Delaying does not stop the attack: it gives teammates time to arrive. It makes sense when help can come, and it may leave some space between the lines. For analysts, the choice is invisible to tracking: it needs the body.
+
+## Use it
+
+The tool is a Python package that works on any SkillCorner match with pose; the [3D viewer](VIEWER_LINK) shows every player's body states and the duels of the study.
+
 ```python
 import bodystates as bs
 
-bs.prepare(1925299)                  # once per match: pose archive -> parquet tables (~1 min)
-s = bs.body_states(1925299)          # player × frame: move, facing, gaze, angles, speed, position (cached)
-runs = bs.episodes(s, "move", 10)    # continuous stretches in the same way of moving, at least 0.4 s
-gaze = bs.gaze_profile(s)            # time on the ball, gaze switches per second, Jordet scans per second
+bs.prepare(1925299)            # once per match
+s = bs.body_states(1925299)    # move, chest, head
+gaze = bs.gaze_profile(s)      # gaze in three numbers
 ```
-The data are read from the folder in the environment variable `BODYSTATES_DATA` if set, otherwise from `data/` in the repository; `bs.set_data_dir(path)` changes it from code.
 
-The study of the retreating first defender uses the other modules:
+## Limits
 
-```python
-from bodystates import retreat, outcomes
+Two matches. Associations, not causes: a defender may delay because he sees help coming (controlling for the nearest teammate did not change the result, but cannot rule it out). Pose only near the ball. One person labelled the validation. Help is defined by SkillCorner engagements, which start when a teammate sets off, not when he arrives.
 
-e = retreat.episodes(1925299)                       # first defender retreating: group facing / runs back / unknown
-o = outcomes.controlled_gain(1925299, e, 3.0)        # metres gained by the attack with the ball under control in 3 s
+## Reproduce
+
+One script sets up the exact environment, downloads the data, runs tests and notebooks and rebuilds figures and viewer (about 15 minutes):
+
+```bash
+git clone https://github.com/matteovezzoli/bodystates.git
+cd bodystates
+bash scripts/reproduce.sh      # Python 3.9+, internet; Chrome for figure 1
 ```
-Conventions: angles in degrees, 0 = towards +x, counter-clockwise positive; `pose_frame = 2.5 × tracking_frame`;
-SkillCorner events have normalised coordinates (attack towards +x), pose and tracking do not (`match.attack_sign`).
+
+Notebooks are stored with their outputs: start from `notebooks/08_summary.ipynb`. Setup step by step and code structure: [docs/REPOSITORY.md](docs/REPOSITORY.md).
+
+## Related work, data and licence
+
+Data: SkillCorner Open Data and Body Pose (MIT). Related: FUT-SAT (Costa et al.), Schepers et al. 2025 (defenders' body angle), Bekkers 2026 (players' vision). Code: MIT ([LICENSE.md](LICENSE.md)).

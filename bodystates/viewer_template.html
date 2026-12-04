@@ -157,8 +157,9 @@ const M = window.MANIFEST, JI = Object.fromEntries(M.joints.map((n, i) => [n, i]
 const TH = M.thresholds || { side: 60, back: 120 };
 const HASH = location.hash;
 const hv = k => { const m = new RegExp('(?:^#|&)' + k + '=([^&]*)').exec(HASH); return m ? decodeURIComponent(m[1]) : null; };
-// photo mode: #c=1&t=0.3&shot&cam=0,-8,3 (camera offset from the focused player, in metres); &cues=head,chest,run; &mode=tracking
+// photo mode: #c=1&t=0.3&shot&cam=0,-8,3 (camera offset from the focused player, in metres); &cues=head,chest,run; &mode=tracking; &aim=duel (offset from the middle of the first defender and the carrier)
 const SHOT = /(^#|&)shot(&|$)/.test(HASH), CAM = /cam=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(HASH);
+const AIM_DUEL = hv('aim') === 'duel';     // with &cam=: offset from the middle of the first defender and the carrier, not from the player
 if (SHOT) document.body.classList.add('shot');
 const CUES = new Set((hv('cues') ?? (SHOT ? 'head' : 'run,chest,head')).split(',').filter(Boolean));
 const MOVE = { f: 'runs forward', l: 'slides sideways', b: 'backpedals', s: 'still', u: 'not known' };
@@ -472,7 +473,7 @@ class Stage {
       for (const P of this.players) {
         const xy = P.p.pos[i]; if (!xy) continue; const d = Math.hypot(xy[0] - cx, xy[1] - cy);
         if ((viewName === 'carrier' || SHOT) && d < 3 && P.p.pid !== this.focusPid()) { P.g.visible = P.pawn.visible = false; P.tag.visible = false; }
-        if (d < 12) P.pawn.visible = false;        // simple figures (no pose) only in the background
+        if (d < 12 || SHOT) P.pawn.visible = false;   // simple figures (no pose) only in the background, never in photos
       }
     }
     if (!full) return;
@@ -488,7 +489,7 @@ class Stage {
   updateCamera(i, a, fxy) {
     const c = this.clip, RS = this.rawStory(), ball = mix(c.ball[i], c.ball[Math.min(i + 1, c.ball.length - 1)], a);
     let desired;
-    if (CAM || viewName === 'carrier' || viewName === 'above') desired = fxy || (ball ? [ball[0], ball[1]] : [this.target.x, this.target.y]);
+    if ((CAM && !AIM_DUEL) || viewName === 'carrier' || viewName === 'above') desired = fxy || (ball ? [ball[0], ball[1]] : [this.target.x, this.target.y]);
     else {          // from the stand and on the duel: the middle of the first defender and the carrier
       const d = RS && RS.defender ? this.posAt(RS.defender, i, a) : null, b = RS && RS.carrier ? this.posAt(RS.carrier, i, a) : null;
       desired = d && b && !this.selected ? [(d[0] + b[0]) / 2, (d[1] + b[1]) / 2] : (fxy || (ball ? [ball[0], ball[1]] : [this.target.x, this.target.y]));
