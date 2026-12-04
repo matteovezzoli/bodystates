@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender body viewer</title>
+<style>
+:root {
+  --bg:#f3f4f6; --panel:#ffffff; --fg:#16181b; --muted:#5b6067; --faint:#8a9098; --line:#dde0e5;
+  --accent:#c8323c; --help:#7b3fbf; --blue:#2a78d6; --yellow:#e0a91f; --red:#c0392b; --green:#2f7d4f; --purple:#8a5cd6;
+  --ink-soft:rgba(20,22,20,.78);
+}
+.credit { font-size:12px; color:var(--faint); margin:8px 2px 2px; } .credit a { color:var(--muted); }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.45; }
+#wrap { max-width:1560px; margin:0 auto; padding:10px 16px 32px; }
+#bar { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; padding:4px 0 10px; border-bottom:1px solid var(--line); }
+#bar h1 { font-size:18px; margin:0; letter-spacing:-.01em; } #bar .sub { color:var(--muted); font-size:14px; }
+button { font:inherit; font-size:13px; padding:6px 11px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; }
+button:hover { border-color:var(--muted); } button.on { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+#main { display:grid; grid-template-columns:210px minmax(0,1fr) 300px; gap:14px; margin-top:12px; }
+@media (max-width:1180px) { #main { grid-template-columns:1fr; } #list { order:2; } #side { order:3; } }
+/* list of clips */
+#list { font-size:13px; } #list h3, #list summary { font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:12px 0 5px; font-weight:700; }
+#list summary { cursor:pointer; }
+#list .item { display:block; width:100%; text-align:left; margin:3px 0; padding:7px 9px; font-size:13px; line-height:1.3; }
+#list .item small { display:block; color:var(--muted); font-size:11px; } #list .item.on small { color:#d8d6cc; }
+#list .item.pair { border-color:var(--accent); }
+.xt { width:100%; border-collapse:separate; border-spacing:3px; font-size:11.5px; margin-left:-3px; }
+.xt th { font-weight:600; color:var(--muted); text-align:center; padding:0 2px; font-size:11px; line-height:1.2; }
+.xt th.row { text-align:left; } .xt th.row.facing { color:var(--accent); } .xt th.row.runsback { color:#3d3c38; }
+.xt button { width:100%; padding:6px 2px; text-align:center; line-height:1.15; } .xt button b { display:block; font-size:15px; }
+.xt button small { color:var(--muted); font-size:11px; } .xt button.on small { color:#d8d6cc; }
+.xnote { font-size:11px; color:var(--muted); margin:2px 0 4px; } #list .item.pair.on { background:var(--accent); border-color:var(--accent); color:#fff; } #list .item.pair.on small { color:#fde3e5; }
+/* the switch: what the tracking sees / what the body shows */
+#modebar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+.seg { display:inline-flex; border:1px solid var(--fg); border-radius:10px; overflow:hidden; }
+.seg button { border:0; border-radius:0; padding:8px 14px; font-size:14px; font-weight:600; background:var(--panel); }
+.seg button.on { background:var(--fg); color:#fff; }
+/* 3D stages */
+#stages { display:grid; grid-template-columns:1fr; gap:10px; }
+#stages.pair { grid-template-columns:1fr 1fr; }
+@media (max-width:900px) { #stages.pair { grid-template-columns:1fr; } }
+.stage { position:relative; z-index:0; width:100%; height:min(64vh,660px); min-height:360px; border-radius:12px; overflow:hidden; background:#cfe0ec; }
+#stages.pair .stage { height:min(58vh,600px); }
+.stage canvas { display:block; } .labels { position:absolute; inset:0; pointer-events:none; }
+.cap { position:absolute; left:50%; top:10px; transform:translateX(-50%); padding:4px 12px; border-radius:20px; font-size:13px; font-weight:700; letter-spacing:.02em; color:#fff; background:var(--ink-soft); display:none; white-space:nowrap; }
+.cap.facing { background:var(--accent); } .cap.runsback { background:#3d3c38; }
+.clock { position:absolute; right:10px; top:10px; background:rgba(255,255,255,.9); padding:3px 9px; border-radius:8px; font:600 14px ui-monospace,Menlo,monospace; }
+.hud { position:absolute; left:10px; bottom:10px; max-width:calc(100% - 20px); display:flex; gap:10px; align-items:center; background:rgba(255,255,255,.93); border-radius:10px; padding:6px 10px; font-size:12.5px; box-shadow:0 1px 6px rgba(0,0,0,.12); }
+.hud .name { font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px; }
+.hud .choice { font-weight:700; font-size:12.5px; margin:0 0 4px; } .hud .choice.facing { color:var(--accent); } .hud .choice.runsback { color:#3d3c38; }
+.hud .chips { display:flex; flex-wrap:wrap; gap:4px; }
+.chip { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:12px; background:#f1f0ea; font-size:12px; white-space:nowrap; }
+.chip i { width:9px; height:9px; border-radius:50%; display:inline-block; } .chip.off { color:var(--faint); background:#f6f5f1; }
+.hud canvas { width:96px; height:54px; flex:none; }
+.banner { position:absolute; left:10px; top:10px; max-width:70%; background:rgba(27,27,25,.84); color:#fff; padding:5px 10px; border-radius:8px; font-size:13.5px; display:none; }
+#stages.pair .banner { top:44px; }
+.loading { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:15px; color:var(--muted); background:rgba(244,243,238,.7); }
+.err { display:none; position:absolute; left:10px; top:44px; max-width:80%; background:var(--red); color:#fff; padding:6px 10px; border-radius:8px; font-size:13px; z-index:9; }
+.tag { font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; white-space:pre; text-align:center; color:#fff; transform:translateY(-6px); box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.tag.def { background:var(--accent); } .tag.car { background:var(--blue); } .tag.mate { background:var(--yellow); color:#1b1b19; }
+.tag.dbl { background:var(--help); } .tag.sel { background:var(--fg); } .tag.small { font-size:10.5px; font-weight:500; padding:1px 5px; background:rgba(27,27,25,.72); box-shadow:none; }
+/* controls and time line */
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; } .row .lab { color:var(--muted); font-size:13px; }
+#timeline { position:relative; flex:1; min-width:260px; height:58px; cursor:pointer; user-select:none; touch-action:none; }
+#timeline .track { position:absolute; left:0; right:0; top:26px; height:8px; border-radius:4px; background:#e4e2da; }
+#timeline .win { position:absolute; top:22px; height:16px; border-radius:4px; background:rgba(200,50,60,.16); border:1px solid rgba(200,50,60,.5); }
+#timeline .prog { position:absolute; left:0; top:26px; height:8px; border-radius:4px; background:#9a988f; }
+#timeline .head { position:absolute; top:18px; width:4px; height:24px; margin-left:-2px; border-radius:2px; background:var(--fg); }
+#timeline .tick { position:absolute; top:42px; font-size:10.5px; color:var(--faint); transform:translateX(-50%); white-space:nowrap; }
+#timeline .ev { position:absolute; font-size:10.5px; transform:translateX(-50%); white-space:nowrap; color:var(--muted); }
+#timeline .ev.start { color:var(--accent); font-weight:700; } #timeline .ev.double, #timeline .ev.helper { color:var(--help); font-weight:700; }
+#timeline .ev.line, #timeline .ev.beaten { color:var(--blue); } #timeline .ev.release { color:#6b5ba8; } #timeline .ev.recovered { color:var(--green); } #timeline .ev.shot { color:var(--accent); font-weight:700; }
+/* side cards */
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:14px; margin-bottom:10px; }
+.card h2 { font-size:15px; margin:0 0 6px; } .kind { font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:700; }
+.card dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:8px 0; font-size:13px; } .card dt { color:var(--muted); } .card dd { margin:0; }
+.card ul { padding-left:18px; margin:6px 0; font-size:13px; } .card li { color:var(--muted); } .card li.past { color:var(--fg); font-weight:600; }
+.card details { margin-top:8px; font-size:12.5px; color:var(--muted); } .card summary { cursor:pointer; color:var(--fg); font-weight:600; font-size:12.5px; }
+.story { font-size:13.5px; margin:6px 0 8px; }
+#strip { width:100%; height:96px; display:block; margin-top:8px; border:1px solid var(--line); border-radius:6px; }
+.keyrows { font-size:12px; margin-top:6px; display:grid; gap:5px; }
+.keyrows > div { display:flex; flex-wrap:wrap; align-items:center; gap:1px 10px; min-width:0; }
+.keyrows b { flex-basis:100%; font-weight:600; } .keyrows span { white-space:nowrap; } .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+.note { font-size:12px; color:var(--muted); } .legend { font-size:12.5px; color:var(--muted); margin-top:14px; }
+.cue { display:inline-block; width:16px; height:4px; border-radius:2px; vertical-align:middle; margin:0 3px 0 8px; }
+/* what the study finds */
+#result { margin-top:10px; } #result .card { margin:0; }
+#result .charts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px; }
+@media (max-width:800px) { #result .charts { grid-template-columns:1fr; } }
+#result canvas { width:100%; height:190px; display:block; cursor:crosshair; }
+#result .ctitle { font-size:12px; color:var(--muted); margin-bottom:2px; }
+#readout { font-size:13px; min-height:19px; margin-top:4px; font-variant-numeric:tabular-nums; }
+.verdict { display:inline-block; font-size:12px; font-weight:700; padding:1px 9px; border-radius:10px; margin-left:6px; vertical-align:2px; }
+.verdict.holds { background:var(--accent); color:#fff; } .verdict.limit { background:#f2b3b8; color:#1b1b19; }
+.verdict.signal { background:#1b1b19; color:#fff; } .verdict.none { background:#e6e4dc; color:#1b1b19; }
+#overlay { position:fixed; inset:0; background:rgba(27,27,25,.55); display:none; justify-content:center; align-items:flex-start; z-index:20; overflow:auto; padding:28px 16px; }
+#overlay .box { background:var(--panel); border-radius:12px; padding:16px 20px; max-width:1060px; width:100%; }
+#overlay img { width:100%; height:auto; display:block; margin:8px 0; }
+/* photo mode (#...&shot): only the 3D scene, for still images and video frames */
+body.shot #bar, body.shot #list, body.shot #side, body.shot .row, body.shot #modebar, body.shot .legend, body.shot .credit, body.shot #result,
+body.shot .clock, body.shot .banner, body.shot .labels, body.shot .hud, body.shot .cap, body.shot #overlay { display:none !important; }
+body.shot #wrap { padding:0; max-width:none; } body.shot #main { display:block; margin:0; }
+body.shot .stage { height:100vh !important; border-radius:0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script src="manifest.js?v=1796377561"></script>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar"><h1 id="apptitle"></h1><span class="sub" id="cliptitle"></span><button id="openOverview" style="margin-left:auto;display:none">the study in one figure</button></div>
+  <div id="main">
+    <div id="list"></div>
+    <div>
+      <div id="modebar">
+        <div class="seg"><button data-m="tracking">What the tracking sees</button><button data-m="body">What the body shows</button></div>
+      </div>
+      <div id="stages"></div>
+      <div class="row">
+        <button id="play">⏸ pause</button>
+        <button class="spd" data-s="0.25">0.25×</button><button class="spd" data-s="0.5">0.5×</button><button class="spd" data-s="1">1×</button>
+        <div id="timeline"><div class="track"></div><div class="win" title="the 0.4 s that decide the choice"></div><div class="prog"></div><div class="head"></div></div>
+      </div>
+      <div class="row">
+        <span class="lab">camera</span>
+        <button class="cam" data-v="side">from the stand</button><button class="cam" data-v="duel">on the duel</button>
+        <button class="cam" data-v="carrier">as the carrier sees him</button><button class="cam" data-v="above">from above</button>
+        <span class="lab" style="margin-left:10px">show</span>
+        <button id="tStory">annotations</button><button id="tDiscs">chest discs</button><button id="tTags">all labels</button><button id="tTrail">ball path</button>
+      </div>
+      <div id="result"></div>
+    </div>
+    <div id="side"><div id="story"></div><div id="player"></div></div>
+  </div>
+  <div class="legend">
+    <span style="color:#c8323c">■</span> defending team · <span style="color:#2a78d6">■</span> attacking team ·
+    under the player in focus:<span class="cue" style="background:#fff;border:1px solid #999"></span>where he runs<span class="cue" style="background:#ffcf33"></span>where his chest points<span class="cue" style="background:#a45cff"></span>where his head points
+    · click a player · drag to rotate · keys: space, , . and T
+  </div>
+  <div class="credit">Data: <a href="https://github.com/SkillCorner/opendata">SkillCorner Open Data</a> and <a href="https://huggingface.co/datasets/SkillCorner/opendata-bodypose">SkillCorner Body Pose</a> (A-League 2024/25, MIT licence) · code and study: <a href="https://github.com/matteovezzoli/bodystates">github.com/matteovezzoli/bodystates</a> (MIT licence)</div>
+</div>
+<div id="overlay"><div class="box">
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:17px">The study in one figure</h2>
+    <button id="closeOverview" style="margin-left:auto">close</button></div>
+  <p class="note" style="font-size:13px">Each row: duels in which the first defender <b>faces the play</b> (delays) against duels in which he <b>runs back</b>, in the same situation. Grey band: a difference small in practice.</p>
+  <img id="overviewImg" alt="Forest plot of all the findings of the study, facing the play against running back">
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const M = window.MANIFEST, JI = Object.fromEntries(M.joints.map((n, i) => [n, i])), FPS = M.fps;
+const TH = M.thresholds || { side: 60, back: 120 };
+const HASH = location.hash;
+const hv = k => { const m = new RegExp('(?:^#|&)' + k + '=([^&]*)').exec(HASH); return m ? decodeURIComponent(m[1]) : null; };
+// photo mode: #c=1&t=0.3&shot&cam=0,-8,3 (camera offset from the focused player, in metres); &cues=head,chest,run; &mode=tracking; &aim=duel (offset from the middle of the first defender and the carrier)
+const SHOT = /(^#|&)shot(&|$)/.test(HASH), CAM = /cam=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(HASH);
+const AIM_DUEL = hv('aim') === 'duel';     // with &cam=: offset from the middle of the first defender and the carrier, not from the player
+if (SHOT) document.body.classList.add('shot');
+const CUES = new Set((hv('cues') ?? (SHOT ? 'head' : 'run,chest,head')).split(',').filter(Boolean));
+const MOVE = { f: 'runs forward', l: 'slides sideways', b: 'backpedals', s: 'still', u: 'not known' };
+const FACE = { b: 'chest to the ball', s: 'chest side-on', k: 'back to the ball', u: 'chest not known' };
+const GAZE = { b: 'head on the ball', a: 'head away', u: 'head not known' };
+const C_MOVE = { f: '#2a78d6', l: '#e0a91f', b: '#14a39a', s: '#898781', u: '#d9d7cf' };
+const C_FACE = { b: '#2f7d4f', s: '#e0a91f', k: '#c0392b', u: '#d9d7cf' };
+const C_GAZE = { b: '#2f7d4f', a: '#8a5cd6', u: '#d9d7cf' };
+const gcls = g => (g === 'facing' ? 'facing' : 'runsback');    // CSS class of a group
+const COL = { def: 0xd8424a, att: 0x4a86dc, defender: 0xa91d27, carrier: 0x1d5cc4 };   // defending team red, attacking team blue
+const SHORTS = { def: 0x232a3b, att: 0xf2f2ee };
+const SKIN = 0xc9a98d, BOOT = 0x16181b;
+document.getElementById('apptitle').textContent = M.title;
+
+// ---------- shared resources (fine geometry: soft, round shapes) ----------
+const CYL = new THREE.CylinderGeometry(1, 1, 1, 18), SPH = new THREE.SphereGeometry(1, 28, 20);
+const NOSE = new THREE.ConeGeometry(0.035, 0.09, 12);
+const DISC = new THREE.CircleGeometry(1, 40), RING = new THREE.RingGeometry(0.86, 1.0, 56);
+const Y = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), MAT4 = new THREE.Matrix4();
+const HEAD_R = 0.112;
+function skyTexture() {
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#9ec3df'); gr.addColorStop(0.55, '#cfe0ec'); gr.addColorStop(1, '#e9eef0');
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function grassTexture() {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const img = g.createImageData(N, N); let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < N * N; k++) { const v = 200 + Math.floor(rnd() * 55); img.data[4 * k] = v; img.data[4 * k + 1] = v; img.data[4 * k + 2] = v; img.data[4 * k + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const SKY = skyTexture(), GRASS = grassTexture();
+
+// arrows lying on the ground: a shaft (scaled to the length) and a head of fixed size
+function groundArrow(color, width = 0.14, opacity = 1) {
+  // transparent, so that it is drawn after the (opaque) grass and never hidden by it
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.PlaneGeometry(1, width), mat); g.add(shaft);
+  const hs = new THREE.Shape(); hs.moveTo(0, -width * 2.1); hs.lineTo(width * 4.2, 0); hs.lineTo(0, width * 2.1); hs.lineTo(0, -width * 2.1);
+  const head = new THREE.Mesh(new THREE.ShapeGeometry(hs), mat); g.add(head);
+  g.userData = { shaft, head, hl: width * 4.2 };
+  return g;
+}
+function setArrow(a, x, y, z, deg, len) {
+  if (deg === null || deg === undefined || !(len > 0.05)) { a.visible = false; return; }
+  a.visible = true; const { shaft, head, hl } = a.userData, L = Math.max(len - hl, 0.05);
+  a.position.set(x, y, z); a.rotation.z = deg * Math.PI / 180;
+  shaft.scale.x = L; shaft.position.x = L / 2; head.position.x = L;
+}
+function ribbon(color, width, opacity) {
+  const N = 27, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+  const idx = []; for (let k = 0; k < N - 1; k++) { const a = 2 * k; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData = { N, width }; m.frustumCulled = false; return m;
+}
+function setRibbon(r, pts, z) {
+  const { N, width } = r.userData, a = r.geometry.attributes.position; if (pts.length < 2) { r.visible = false; return; } r.visible = true;
+  for (let k = 0; k < N; k++) {
+    const kk = Math.min(k, pts.length - 1), p = pts[kk], q = pts[Math.min(kk + 1, pts.length - 1)], o = pts[Math.max(kk - 1, 0)];
+    let dx = q[0] - o[0], dy = q[1] - o[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const w = width * (0.25 + 0.75 * kk / Math.max(pts.length - 1, 1));     // thinner at the tail
+    a.setXYZ(2 * k, p[0] - dy * w / 2, p[1] + dx * w / 2, z); a.setXYZ(2 * k + 1, p[0] + dy * w / 2, p[1] - dx * w / 2, z);
+  }
+  a.needsUpdate = true;
+}
+
+// ---------- time: values between two frames (the data are at 25 fps, the screen at ~60) ----------
+function mix(A, B, a) {                 // two flat arrays with possible nulls
+  if (!A) return a > 0.5 ? B : null; if (!B || a <= 0) return A;
+  const out = new Array(A.length);
+  for (let k = 0; k < A.length; k++) { const x = A[k], y = B[k]; out[k] = x == null ? (a > 0.5 ? y : null) : y == null ? x : x + (y - x) * a; }
+  return out;
+}
+function mixDeg(x, y, a) { if (x == null) return a > 0.5 ? y : null; if (y == null || a <= 0) return x; const d = ((y - x + 540) % 360) - 180; return x + d * a; }
+
+// ---------- bodies ----------
+// segments between joints (from a fraction f0 to f1 of the bone), radius, material key
+const SEGS = [['lShoulder', 'lElbow', 0, 0.55, 0.058, 'jersey'], ['lShoulder', 'lElbow', 0.5, 1, 0.047, 'skin'], ['lElbow', 'lWrist', 0, 1, 0.042, 'skin'],
+  ['rShoulder', 'rElbow', 0, 0.55, 0.058, 'jersey'], ['rShoulder', 'rElbow', 0.5, 1, 0.047, 'skin'], ['rElbow', 'rWrist', 0, 1, 0.042, 'skin'],
+  ['lHip', 'lKnee', 0, 0.5, 0.095, 'shorts'], ['lHip', 'lKnee', 0.45, 1, 0.075, 'skin'], ['lKnee', 'lAnkle', 0, 1, 0.064, 'socks'],
+  ['lHeel', 'lBigToe', 0, 1, 0.05, 'boot'], ['lAnkle', 'lBigToe', 0, 0.8, 0.05, 'boot'],
+  ['rHip', 'rKnee', 0, 0.5, 0.095, 'shorts'], ['rHip', 'rKnee', 0.45, 1, 0.075, 'skin'], ['rKnee', 'rAnkle', 0, 1, 0.064, 'socks'],
+  ['rHeel', 'rBigToe', 0, 1, 0.05, 'boot'], ['rAnkle', 'rBigToe', 0, 0.8, 0.05, 'boot']];
+const KNOTS = [['lShoulder', 0.082, 'jersey'], ['rShoulder', 0.082, 'jersey'], ['lElbow', 0.048, 'skin'], ['rElbow', 0.048, 'skin'],
+  ['lHip', 0.098, 'shorts'], ['rHip', 0.098, 'shorts'], ['lKnee', 0.076, 'skin'], ['rKnee', 0.076, 'skin'], ['lAnkle', 0.064, 'socks'], ['rAnkle', 0.064, 'socks'],
+  ['lHeel', 0.05, 'boot'], ['rHeel', 0.05, 'boot'], ['lBigToe', 0.05, 'boot'], ['rBigToe', 0.05, 'boot']];
+function jv(arr, n) { if (!arr) return null; const k = JI[n] * 3; return arr[k] === null || arr[k] === undefined ? null : new THREE.Vector3(arr[k], arr[k + 1], arr[k + 2]); }
+function place(mesh, a, b, r) {
+  if (!a || !b) { mesh.visible = false; return; } tmp.subVectors(b, a); const len = tmp.length(); if (len < 1e-4) { mesh.visible = false; return; }
+  mesh.visible = true; mesh.position.copy(a).addScaledVector(tmp, 0.5); mesh.scale.set(r, len, r); mesh.quaternion.setFromUnitVectors(Y, tmp.normalize());
+}
+const lerpV = (a, b, f) => (a && b ? a.clone().lerp(b, f) : null);
+const mid = (a, b) => (a && b ? a.clone().add(b).multiplyScalar(0.5) : null);
+// a soft ellipsoid between two points (along "up"), with a width axis ("across") and given half sizes
+function ellipsoid(mesh, lo, hi, acrossA, acrossB, halfW, halfD, extra = 0.6) {
+  if (!lo || !hi || !acrossA || !acrossB) { mesh.visible = false; return; }
+  const up = hi.clone().sub(lo), h = up.length(); if (h < 1e-3) { mesh.visible = false; return; } up.normalize();
+  const ac = acrossB.clone().sub(acrossA); ac.addScaledVector(up, -ac.dot(up)); if (ac.length() < 1e-4) { mesh.visible = false; return; } ac.normalize();
+  const fw = new THREE.Vector3().crossVectors(up, ac);
+  MAT4.makeBasis(ac, fw, up); mesh.quaternion.setFromRotationMatrix(MAT4);
+  mesh.position.copy(lo).addScaledVector(up, h * 0.5); mesh.scale.set(halfW, halfD, h * extra); mesh.visible = true;
+}
+
+// ---------- a 3D stage (two of them side by side for the pairs) ----------
+const stagesBox = document.getElementById('stages');
+let mode = ['tracking', 'body'].includes(hv('mode')) ? hv('mode') : 'body';
+let viewName = hv('view') || (/(^#|&)above(&|$)/.test(HASH) ? 'above' : 'side');
+let playing = true, speed = 0.5, t = 0, fi = 0, active = null, current = null;
+const show = { story: true, discs: false, tags: false, trail: false };
+const OFFSETS = { side: [0, -21, 10], duel: [-6.2, -10.8, 6.0], duelHigh: [-3.5, -9, 17], above: [0, -0.6, 38] };
+
+class Stage {
+  constructor(id) {
+    const host = document.createElement('div'); host.className = 'stage'; host.id = id;
+    host.innerHTML = `<div class="labels"></div><div class="cap"></div><div class="hud" style="display:none"></div><div class="clock">0.0 s</div>
+      <div class="banner"></div><div class="loading">loading…</div><div class="err"></div>`;
+    stagesBox.appendChild(host); this.host = host;
+    const q = s => host.querySelector(s);
+    this.el = { labels: q('.labels'), cap: q('.cap'), hud: q('.hud'), clock: q('.clock'), banner: q('.banner'), loading: q('.loading'), err: q('.err') };
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    r.setPixelRatio(Math.min(window.devicePixelRatio, SHOT ? 2 : 1.5));
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; host.prepend(r.domElement);
+    this.labelR = new CSS2DRenderer({ element: this.el.labels });
+    const sc = this.scene = new THREE.Scene(); sc.background = SKY; sc.fog = new THREE.Fog(0xdde7ec, 75, 190);
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 600); this.camera.up.set(0, 0, 1);
+    this.controls = new OrbitControls(this.camera, r.domElement); this.controls.enableDamping = true; this.controls.maxPolarAngle = Math.PI * 0.49;
+    sc.add(new THREE.HemisphereLight(0xeaf3ff, 0x40613a, 1.25));
+    const sun = this.sun = new THREE.DirectionalLight(0xfff4e6, 2.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+    Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sc.add(sun, sun.target);
+    this.pitch = new THREE.Group(); sc.add(this.pitch);
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); this.ball.castShadow = true; sc.add(this.ball);
+    this.ballTrail = null;
+    // cues under the player in focus: run (white), chest (yellow), head (purple wedge)
+    this.cueRun = groundArrow(0xffffff, 0.15); this.cueChest = groundArrow(0xffcf33, 0.15);
+    this.cueHead = new THREE.Mesh(new THREE.CircleGeometry(4.5, 32, -Math.PI / 6, Math.PI / 3), new THREE.MeshBasicMaterial({ color: 0xa45cff, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+    this.trailDef = ribbon(0xa91d27, 0.32, 0.75); this.trailCar = ribbon(0x1d5cc4, 0.32, 0.75);
+    sc.add(this.cueRun, this.cueChest, this.cueHead, this.trailDef, this.trailCar);
+    this.players = []; this.clip = null; this.selected = null; this.target = new THREE.Vector3(); this.snap = true; this.fi = 0;
+    this.pickHandlers();
+  }
+  error(msg) { this.el.err.style.display = 'block'; this.el.err.textContent = 'Error: ' + msg; this.el.loading.style.display = 'none'; }
+  resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h); this.labelR.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  story() { return (show.story && this.clip && this.clip.story) ? this.clip.story : null; }
+  rawStory() { return this.clip ? this.clip.story : null; }
+  roleOf(pid) {
+    const S = this.rawStory(); if (!S || !S.defender) return null;
+    if (pid === S.defender) return 'defender'; if (pid === S.carrier) return 'carrier'; if (pid === S.doubler) return 'doubler';
+    if (pid === S.helper) return 'helper'; if (pid === S.mate) return 'mate'; return null;
+  }
+  evTime(kind) { const S = this.rawStory(); const e = S && S.events.find(x => x.kind === kind); return e ? e.t : Infinity; }
+  tRel(i) { return (i - this.clip.t0) / FPS; }
+  byPid() { return Object.fromEntries(this.players.map(P => [P.p.pid, P])); }
+  posAt(pid, i, a = 0) { const P = this.players.find(x => x.p.pid === pid); if (!P) return null; const n = this.clip.ball.length; return mix(P.p.pos[i], P.p.pos[Math.min(i + 1, n - 1)], a); }
+
+  buildPitch(L, W) {
+    const G = this.pitch; while (G.children.length) G.remove(G.children[0]);
+    const n = 18, sw = (L + 24) / n; GRASS.repeat.set(sw / 3, (W + 24) / 3);
+    for (let k = 0; k < n; k++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, W + 24), new THREE.MeshStandardMaterial({ color: k % 2 ? 0x4c8a43 : 0x55954b, roughness: 0.95, map: GRASS }));
+      m.position.set(-(L + 24) / 2 + sw * (k + 0.5), 0, 0); m.receiveShadow = true; G.add(m);
+    }
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x44793c, roughness: 1 })); outer.position.z = -0.02; G.add(outer);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf6f6f2 });
+    const strip = (x1, y1, x2, y2, w = 0.12) => { const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy); const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w), lineMat); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0.006); m.rotation.z = Math.atan2(dy, dx); G.add(m); };
+    const arc = (cx, cy, r, a0, a1) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 72, 1, a0, a1 - a0), lineMat); m.position.set(cx, cy, 0.006); G.add(m); };
+    const x = L / 2, y = W / 2;
+    strip(-x, -y, x, -y); strip(-x, y, x, y); strip(-x, -y, -x, y); strip(x, -y, x, y); strip(0, -y, 0, y); arc(0, 0, 9.15, 0, 2 * Math.PI);
+    const spot = (cx, cy) => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), lineMat); m.position.set(cx, cy, 0.007); G.add(m); };
+    spot(0, 0);
+    const post = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    for (const s of [1, -1]) {
+      const gx = s * x;
+      strip(gx, -20.16, gx - s * 16.5, -20.16); strip(gx, 20.16, gx - s * 16.5, 20.16); strip(gx - s * 16.5, -20.16, gx - s * 16.5, 20.16);
+      strip(gx, -9.16, gx - s * 5.5, -9.16); strip(gx, 9.16, gx - s * 5.5, 9.16); strip(gx - s * 5.5, -9.16, gx - s * 5.5, 9.16);
+      const a = Math.acos(5.5 / 9.15); if (s > 0) arc(gx - 11, 0, 9.15, Math.PI - a, Math.PI + a); else arc(gx + 11, 0, 9.15, -a, a);
+      spot(gx - s * 11, 0);
+      for (const py of [-3.66, 3.66]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.44, 12), post); p.rotation.x = Math.PI / 2; p.position.set(gx, py, 1.22); p.castShadow = true; G.add(p); }
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.32, 12), post); bar.position.set(gx, 0, 2.44); bar.castShadow = true; G.add(bar);
+      const net = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.44), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+      net.rotation.x = Math.PI / 2; net.rotation.y = Math.PI / 2; net.position.set(gx + s * 1.2, 0, 1.22); G.add(net);
+    }
+  }
+
+  makePlayer(p) {
+    const S = this.rawStory() || {}, sc = this.scene;
+    const role = p.pid === S.defender ? 'defender' : p.pid === S.carrier ? 'carrier' : null;
+    const jc = role ? COL[role] : COL[p.team];
+    const mats = { jersey: new THREE.MeshStandardMaterial({ color: jc, roughness: 0.6 }),
+      shorts: new THREE.MeshStandardMaterial({ color: SHORTS[p.team], roughness: 0.65 }), socks: new THREE.MeshStandardMaterial({ color: jc, roughness: 0.7 }),
+      skin: new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.7 }), boot: new THREE.MeshStandardMaterial({ color: BOOT, roughness: 0.45 }) };
+    const g = new THREE.Group(); sc.add(g);
+    const mesh = (geo, mk) => { const m = new THREE.Mesh(geo, mats[mk]); m.castShadow = true; g.add(m); return m; };
+    const segs = SEGS.map(([a, b, f0, f1, r, mk]) => ({ a, b, f0, f1, r, m: mesh(CYL, mk) }));
+    const knots = KNOTS.map(([n, r, mk]) => { const m = mesh(SPH, mk); m.scale.setScalar(r); return { n, m }; });
+    const chest = mesh(SPH, 'jersey'), pelvis = mesh(SPH, 'shorts'), neck = mesh(CYL, 'skin'), head = mesh(SPH, 'skin');
+    head.scale.setScalar(HEAD_R);
+    const hands = [0, 1].map(() => { const m = mesh(SPH, 'skin'); m.scale.setScalar(0.046); return m; });
+    const eyes = [0, 1].map(() => { const m = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0x1b1b19 })); m.scale.setScalar(0.021); g.add(m); return m; });
+    const nose = mesh(NOSE, 'skin');
+    const pawn = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 1.2, 6, 16), new THREE.MeshStandardMaterial({ color: jc, transparent: true, opacity: 0.55, roughness: 0.7 }));
+    pawn.rotation.x = Math.PI / 2; pawn.castShadow = true; sc.add(pawn);
+    // what the tracking sees: a dot and an arrow
+    const big = role ? 0.68 : 0.52;
+    const dot = new THREE.Mesh(DISC, new THREE.MeshBasicMaterial({ color: jc })); dot.scale.setScalar(big);
+    const dotEdge = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff })); dotEdge.scale.setScalar(big + 0.08); dotEdge.position.z = -0.001; dot.add(dotEdge);
+    sc.add(dot);
+    const arrow = groundArrow(0xffffff, role ? 0.15 : 0.11, role ? 1 : 0.85); sc.add(arrow);
+    const disc = new THREE.Mesh(DISC, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); disc.scale.setScalar(0.75); sc.add(disc);
+    const ring = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.scale.setScalar(1.05); ring.visible = false; sc.add(ring);
+    const el = document.createElement('div'); el.className = 'tag small'; const tag = new CSS2DObject(el); tag.visible = false; sc.add(tag);
+    for (const o of [g, pawn, disc, dot]) o.traverse(c => { c.userData.pid = p.pid; });
+    return { p, g, segs, knots, chest, pelvis, neck, head, hands, eyes, nose, pawn, dot, arrow, disc, ring, el, tag, mats };
+  }
+  disposePlayer(P) { for (const o of [P.g, P.pawn, P.dot, P.arrow, P.disc, P.ring, P.tag]) this.scene.remove(o); P.el.remove(); }
+
+  updateBody(P, J) {
+    for (const s of P.segs) { const a = jv(J, s.a), b = jv(J, s.b); place(s.m, lerpV(a, b, s.f0), lerpV(a, b, s.f1), s.r); }
+    for (const k of P.knots) { const v = jv(J, k.n); k.m.visible = !!v; if (v) k.m.position.copy(v); }
+    const lS = jv(J, 'lShoulder'), rS = jv(J, 'rShoulder'), lH = jv(J, 'lHip'), rH = jv(J, 'rHip'), nk = jv(J, 'neck');
+    const sh = mid(lS, rS), hp = mid(lH, rH);
+    // the trunk: a soft ellipsoid from the hips to just above the shoulders, as wide as the shoulders
+    if (sh && hp) { const top = sh.clone().lerp(nk || sh, 0.25); ellipsoid(P.chest, hp.clone().lerp(top, 0.12), top, lS, rS, Math.max(lS.distanceTo(rS) * 0.56, 0.14), 0.13, 0.56); }
+    else P.chest.visible = false;
+    // the pelvis, in the colour of the shorts
+    if (hp && sh) ellipsoid(P.pelvis, hp.clone().lerp(sh, -0.12), hp.clone().lerp(sh, 0.3), lH, rH, Math.max(lH.distanceTo(rH) * 0.85, 0.13), 0.13, 0.55); else P.pelvis.visible = false;
+    ['l', 'r'].forEach((s, k) => { const h = mid(jv(J, s + 'Thumb'), jv(J, s + 'Pinky')) || jv(J, s + 'Wrist'); P.hands[k].visible = !!h; if (h) P.hands[k].position.copy(h); });
+    const le = jv(J, 'lEar'), re = jv(J, 'rEar'), ns = jv(J, 'nose');
+    const hc = le && re ? le.clone().add(re).multiplyScalar(0.5) : (ns ? ns.clone() : null);
+    P.head.visible = !!hc; if (hc) P.head.position.copy(hc); place(P.neck, nk, hc, 0.055);
+    if (hc && ns && ns.distanceTo(hc) > 0.02) { const dir = ns.clone().sub(hc).normalize(); P.nose.visible = true; P.nose.position.copy(hc).addScaledVector(dir, HEAD_R + 0.025); P.nose.quaternion.setFromUnitVectors(Y, dir); } else P.nose.visible = false;
+    ['lEye', 'rEye'].forEach((n, k) => { const e = jv(J, n); if (e && hc) { const d = e.clone().sub(hc); if (d.length() > 1e-4) { P.eyes[k].visible = true; P.eyes[k].position.copy(hc).addScaledVector(d.normalize(), HEAD_R * 0.96); return; } } P.eyes[k].visible = false; });
+    return hc;
+  }
+
+  load(clip, caption) {
+    this.clip = clip; this.el.err.style.display = 'none'; this.el.loading.style.display = 'none';
+    this.players.forEach(P => this.disposePlayer(P));
+    this.players = clip.players.map(p => this.makePlayer(p));
+    this.buildPitch(clip.pitch[0], clip.pitch[1]);
+    if (this.ballTrail) { this.scene.remove(this.ballTrail); this.ballTrail.geometry.dispose(); }
+    this.ballTrail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(clip.ball.filter(Boolean).map(b => new THREE.Vector3(b[0], b[1], 0.03))), new THREE.LineBasicMaterial({ color: 0xffffff }));
+    this.ballTrail.visible = show.trail && !SHOT; this.scene.add(this.ballTrail);
+    this.selected = hv('sel') && this === stageA ? +hv('sel') : null;
+    this.el.cap.style.display = caption ? 'block' : 'none';
+    if (caption) { this.el.cap.textContent = caption.text; this.el.cap.className = 'cap ' + caption.cls; }
+    const S = clip.story || {}, f0 = (clip.players.find(p => p.pid === S.defender) || {}).pos?.find(Boolean) || (clip.ball.find(Boolean) || [0, 0]);
+    this.target.set(f0[0], f0[1], 1.0); this.snap = true; this.fi = 0;
+  }
+
+  focusPid() { const S = this.rawStory(); return this.selected ?? (S && S.defender) ?? null; }
+
+  // i: frame, a: share of the way to the next frame (smooth motion), full: also the texts (once per frame)
+  setFrame(i, a = 0, full = true) {
+    const c = this.clip; if (!c) return;
+    const n = c.ball.length; i = Math.max(0, Math.min(i, n - 1)); const j = Math.min(i + 1, n - 1); if (j === i) a = 0;
+    const ia = a < 0.5 ? i : j; this.fi = i;
+    const now = this.tRel(i) + a / FPS, S = this.story(), RS = this.rawStory(), focusPid = this.focusPid(), body = mode === 'body';
+    let focus = null;
+    for (const P of this.players) {
+      const p = P.p, pid = p.pid, role = this.roleOf(pid), fc = (p.face || '')[ia] || 'u';
+      const J = mix(p.joints[i], p.joints[j], a);
+      const mh = J ? jv(J, 'midHip') : null, xy = mix(p.pos[i], p.pos[j], a) || (mh ? [mh.x, mh.y] : null);
+      const hasBody = body && !!J;
+      P.g.visible = hasBody; P.pawn.visible = body && !!xy && !J;
+      let hc = null; if (hasBody) hc = this.updateBody(P, J);
+      if (xy) { P.pawn.position.set(xy[0], xy[1], 0.87); P.dot.position.set(xy[0], xy[1], 0.02); P.disc.position.set(xy[0], xy[1], 0.012); P.ring.position.set(xy[0], xy[1], 0.016); }
+      P.dot.visible = !body && !!xy;
+      const sp = p.speed ? p.speed[ia] : null, run = p.run ? mixDeg(p.run[i], p.run[j], a) : null;
+      if (!body && xy) setArrow(P.arrow, xy[0], xy[1], 0.03, run, (sp || 0) * 0.55); else P.arrow.visible = false;
+      P.disc.visible = body && !!xy && show.discs && fc !== 'u'; if (P.disc.visible) P.disc.material.color.set(C_FACE[fc]);
+      let ringCol = null;
+      if (role === 'defender') ringCol = 0xc8323c; else if (role === 'carrier') ringCol = 0x2a78d6;
+      if (S && !SHOT) { if ((role === 'doubler' && now >= this.evTime('double')) || role === 'helper') ringCol = 0x7b3fbf; else if (role === 'mate') ringCol = 0xe0a91f; }
+      if (pid === this.selected) ringCol = 0x1b1b19;
+      P.ring.visible = !!xy && ringCol !== null && (body || (role !== 'defender' && role !== 'carrier') || pid === this.selected); if (ringCol !== null) P.ring.material.color.set(ringCol);
+      // labels: few, short, at different heights so that they do not cover each other
+      let txt = null, cls = 'tag small', hgt = 2.35;
+      if (pid === this.selected) { txt = `${p.number ? '#' + p.number + ' ' : ''}${p.name}`; cls = 'tag sel'; hgt = 3.8; }
+      else if (role === 'defender') { txt = 'first defender'; cls = 'tag def'; hgt = 2.45; }
+      else if (role === 'carrier') { txt = 'ball carrier'; cls = 'tag car'; hgt = 3.25; }
+      else if (S && role === 'doubler' && now >= this.evTime('double')) { txt = 'steps in'; cls = 'tag dbl'; hgt = 2.7; }
+      else if (S && role === 'helper') { txt = 'already going for the carrier'; cls = 'tag dbl'; hgt = 2.7; }
+      else if (show.tags) txt = `${p.number ? '#' + p.number + ' ' : ''}${MOVE[(p.move || '')[ia] || 'u']}`;
+      if (viewName === 'carrier' && pid === focusPid && !CAM) txt = null;      // he fills the view: no label over him
+      P.tag.visible = !!txt && !!xy;
+      if (txt && full) { P.el.textContent = txt; P.el.className = cls; }
+      if (txt && xy) P.tag.position.set(xy[0], xy[1], hc ? Math.max(hc.z + 0.4, hgt - 0.2) : hgt);
+      if (pid === focusPid) focus = { p, xy };
+    }
+    // cues under the player in focus
+    if (focus && focus.xy) {
+      const fp = focus.p, fxy = focus.xy, sp = fp.speed ? fp.speed[ia] : null;
+      setArrow(this.cueRun, fxy[0], fxy[1], 0.035, fp.run ? mixDeg(fp.run[i], fp.run[j], a) : null, Math.max(1.6, (sp || 0) * 0.55));
+      if (!body || !CUES.has('run')) this.cueRun.visible = false;
+      setArrow(this.cueChest, fxy[0], fxy[1], 0.04, fp.torso ? mixDeg(fp.torso[i], fp.torso[j], a) : null, 2.3); if (!body || !CUES.has('chest')) this.cueChest.visible = false;
+      const hd = fp.head ? mixDeg(fp.head[i], fp.head[j], a) : null; this.cueHead.visible = body && CUES.has('head') && hd != null;
+      if (this.cueHead.visible) { this.cueHead.position.set(fxy[0], fxy[1], 0.02); this.cueHead.rotation.z = hd * Math.PI / 180; }
+    } else { this.cueRun.visible = this.cueChest.visible = this.cueHead.visible = false; }
+    // trails of the first defender and of the carrier: the last second
+    const trails = !SHOT && viewName !== 'carrier';
+    const tr = (pid) => { const out = []; for (let k = Math.max(0, i - 25); k <= i; k++) { const q = this.posAt(pid, k); if (q) out.push(q); } const cq = this.posAt(pid, i, a); if (cq) out.push(cq); return out; };
+    setRibbon(this.trailDef, RS && RS.defender && trails ? tr(RS.defender) : [], 0.025);
+    setRibbon(this.trailCar, RS && RS.carrier && trails ? tr(RS.carrier) : [], 0.025);
+    const b = mix(c.ball[i], c.ball[j], a); this.ball.visible = !!b; if (b) this.ball.position.set(b[0], b[1], Math.max(b[2], 0.12));
+    this.updateCamera(i, a, focus && focus.xy);
+    {                                              // players right next to the camera would fill the view
+      const cx = this.camera.position.x, cy = this.camera.position.y;
+      for (const P of this.players) {
+        const xy = P.p.pos[i]; if (!xy) continue; const d = Math.hypot(xy[0] - cx, xy[1] - cy);
+        if ((viewName === 'carrier' || SHOT) && d < 3 && P.p.pid !== this.focusPid()) { P.g.visible = P.pawn.visible = false; P.tag.visible = false; }
+        if (d < 12 || SHOT) P.pawn.visible = false;   // simple figures (no pose) only in the background, never in photos
+      }
+    }
+    if (!full) return;
+    this.el.clock.textContent = `${now >= 0 ? '+' : ''}${this.tRel(i).toFixed(1)} s`;
+    this.el.banner.style.display = 'none';
+    if (S) {
+      const past = S.events.filter(e => e.t <= now + 1e-9 && e.kind !== 'start');
+      if (past.length && now - past[past.length - 1].t < 1.4) { this.el.banner.style.display = 'block'; this.el.banner.textContent = `${past[past.length - 1].t.toFixed(1)} s · ${past[past.length - 1].text}`; }
+    }
+    this.renderHud(focus ? focus.p : null, ia);
+  }
+
+  updateCamera(i, a, fxy) {
+    const c = this.clip, RS = this.rawStory(), ball = mix(c.ball[i], c.ball[Math.min(i + 1, c.ball.length - 1)], a);
+    let desired;
+    if ((CAM && !AIM_DUEL) || viewName === 'carrier' || viewName === 'above') desired = fxy || (ball ? [ball[0], ball[1]] : [this.target.x, this.target.y]);
+    else {          // from the stand and on the duel: the middle of the first defender and the carrier
+      const d = RS && RS.defender ? this.posAt(RS.defender, i, a) : null, b = RS && RS.carrier ? this.posAt(RS.carrier, i, a) : null;
+      desired = d && b && !this.selected ? [(d[0] + b[0]) / 2, (d[1] + b[1]) / 2] : (fxy || (ball ? [ball[0], ball[1]] : [this.target.x, this.target.y]));
+    }
+    const nt = new THREE.Vector3(desired[0], desired[1], 1.0);
+    const bl = ball || (RS && RS.carrier ? this.posAt(RS.carrier, i, a) : null);
+    const far = fxy && bl && Math.hypot(bl[0] - fxy[0], bl[1] - fxy[1]) > 0.5;
+    if (viewName === 'carrier' && !CAM && far) {   // from the ball (or the carrier) towards the player in focus, at head height
+      let ux = bl[0] - fxy[0], uy = bl[1] - fxy[1]; const l = Math.hypot(ux, uy); ux /= l; uy /= l;
+      const cp = new THREE.Vector3(fxy[0] + ux * 6.5, fxy[1] + uy * 6.5, 2.0), tg = new THREE.Vector3(fxy[0], fxy[1], 0.45);   // looking a little low: he sits above the box
+      if (this.snap) { this.camera.position.copy(cp); this.target.copy(tg); } else { this.camera.position.lerp(cp, 0.08); this.target.lerp(tg, 0.08); }
+      this.controls.enabled = false; this.controls.target.copy(this.target);
+    } else {
+      this.controls.enabled = !SHOT;
+      const old = this.target.clone(); if (this.snap) this.target.copy(nt); else this.target.lerp(nt, 0.06);
+      this.camera.position.add(this.target.clone().sub(old)); this.controls.target.copy(this.target);
+    }
+    this.sun.position.set(this.target.x - 9, this.target.y - 14, 32); this.sun.target.position.set(this.target.x, this.target.y, 0);
+    this.snap = false;
+  }
+  setView() {
+    const off = CAM ? [+CAM[1], +CAM[2], +CAM[3]] : viewName === 'duel' && mode === 'tracking' ? OFFSETS.duelHigh : (OFFSETS[viewName] || OFFSETS.side);
+    this.snap = true; this.setFrame(this.fi);
+    if (viewName !== 'carrier' || CAM) { this.camera.position.set(this.target.x + off[0], this.target.y + off[1], this.target.z + off[2]); this.controls.target.copy(this.target); this.controls.update(); }
+  }
+
+  renderHud(p, i) {
+    const hud = this.el.hud; if (!p || SHOT) { hud.style.display = 'none'; return; }
+    hud.style.display = '';                       // the layout (flex) comes from the style sheet
+    const S = this.rawStory(), role = this.roleOf(p.pid), sel = p.pid === this.selected;
+    const choice = role === 'defender' && !sel && S && S.group ? (S.group === 'facing' ? 'facing the play (delays)' : 'runs back') : null;
+    const mv = (p.move || '')[i] || 'u', fc = (p.face || '')[i] || 'u', gz = (p.gaze || '')[i] || 'u', sp = p.speed ? p.speed[i] : null, cvr = p.cvr ? p.cvr[i] : null;
+    const chip = (col, txt, off) => `<span class="chip${off ? ' off' : ''}"><i style="background:${col}"></i>${txt}</span>`;
+    let html = sel ? `<div class="name">${p.number ? '#' + p.number + ' ' : ''}${p.name} · ${p.team === 'def' ? 'defending' : 'attacking'} team${this.rawStory() && this.rawStory().defender ? ' <span style="font-weight:400">(click the grass to go back to the first defender)</span>' : ''}</div>` : '';
+    if (choice) html += `<div class="choice ${gcls(S.group)}">${choice.toUpperCase()}</div>`;
+    html += mode === 'tracking'
+      ? `<div class="chips">${chip('#1b1b19', sp != null ? `runs at ${sp.toFixed(1)} m/s` : 'speed not known')}${chip('#d9d7cf', 'chest: ?', true)}${chip('#d9d7cf', 'head: ?', true)}</div>`
+      : `<div class="chips">${chip(C_MOVE[mv], MOVE[mv])}${chip(C_FACE[fc], FACE[fc])}${chip(C_GAZE[gz], GAZE[gz])}</div>`;
+    hud.innerHTML = `<div>${html}</div>${mode === 'body' ? '<canvas width="192" height="108" title="angle between where he runs and where his chest points"></canvas>' : ''}`;
+    const cv = hud.querySelector('canvas'); if (cv) drawDial(cv, cvr);
+  }
+
+  pickHandlers() {
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null; const el = this.renderer.domElement;
+    el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    el.addEventListener('pointerup', ev => {
+      if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 4) return;
+      const r = el.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, this.camera);
+      const objs = []; this.players.forEach(P => { for (const o of [P.g, P.pawn, P.dot, P.disc]) if (o.visible) objs.push(o); });
+      const hit = ray.intersectObjects(objs, true).find(h => h.object.userData.pid !== undefined);
+      this.selected = hit ? hit.object.userData.pid : null; active = this; renderSide(); this.setFrame(this.fi);
+    });
+  }
+  render() { this.controls.update(); this.renderer.render(this.scene, this.camera); this.labelR.render(this.scene, this.camera); }
+}
+
+// the gauge: angle between run and chest, with the three zones of the tool
+function drawDial(cv, deg) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W / 2, cy = H - 12, R = Math.min(W / 2 - 10, H - 24);
+  ctx.clearRect(0, 0, W, H); if (deg != null) deg = Math.abs(deg);
+  const zones = [[0, TH.side, C_MOVE.f], [TH.side, TH.back, C_MOVE.l], [TH.back, 180, C_MOVE.b]];
+  const ang = d => Math.PI + d * Math.PI / 180;                 // 0° on the left, 180° on the right
+  for (const [a, b, col] of zones) { ctx.beginPath(); ctx.arc(cx, cy, R, ang(a), ang(b)); ctx.lineWidth = 15; ctx.strokeStyle = col; ctx.globalAlpha = (deg != null && deg >= a && deg <= b) ? 1 : 0.35; ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.fillStyle = '#5f5e5a'; ctx.font = '600 17px -apple-system,Helvetica,Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('runs', cx - R * 0.74, cy - R * 0.22 - 7); ctx.fillText('side', cx, cy - R + 13); ctx.fillText('back', cx + R * 0.74, cy - R * 0.22 - 7);
+  if (deg != null) {
+    const a = ang(deg); ctx.strokeStyle = '#1b1b19'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2 * Math.PI); ctx.fillStyle = '#1b1b19'; ctx.fill();
+  }
+}
+
+const stageA = new Stage('stageA'), stageB = new Stage('stageB');
+stageB.host.style.display = 'none'; active = stageA;
+const stages = () => (current && current.type === 'pair' ? [stageA, stageB] : [stageA]);
+function resizeAll() { for (const s of stages()) s.resize(); }
+window.addEventListener('resize', () => { resizeAll(); drawResult(); });
+window.addEventListener('error', e => stageA.error(e.message || String(e)));
+window.addEventListener('unhandledrejection', e => stageA.error((e.reason && (e.reason.message || e.reason.type)) || String(e.reason)));
+
+// ---------- loading (one small file per clip) ----------
+function fetchClip(id) {
+  return new Promise((res, rej) => {
+    if (window.CLIPS && window.CLIPS[id]) return res(window.CLIPS[id]);
+    const s = document.createElement('script'); s.src = `clips/${id}.js?v=${M.build || 0}`; s.onload = () => res(window.CLIPS[id]); s.onerror = () => rej(new Error(`could not load clips/${id}.js`)); document.head.appendChild(s);
+  });
+}
+let loadToken = 0;
+async function load(item) {
+  const token = ++loadToken; current = item; markList();
+  const pair = item.type === 'pair';
+  stagesBox.classList.toggle('pair', pair); stageB.host.style.display = pair ? '' : 'none';
+  for (const s of stages()) s.el.loading.style.display = 'flex';
+  let clips;
+  try { clips = pair ? await Promise.all([fetchClip(item.pair.left), fetchClip(item.pair.right)]) : [await fetchClip(M.clips[item.k].id)]; }
+  catch (e) { stageA.error(e.message); return; }
+  if (token !== loadToken) return;                      // another clip was chosen meanwhile
+  resizeAll();
+  if (pair) {
+    const L = item.pair.labels || ['', ''];
+    stageA.load(clips[0], { text: L[0], cls: gcls(clips[0].story && clips[0].story.group) }); stageB.load(clips[1], { text: L[1], cls: gcls(clips[1].story && clips[1].story.group) });
+  } else stageA.load(clips[0], null);
+  active = stageA;
+  document.getElementById('cliptitle').textContent = pair ? item.pair.title : clips[0].title.includes(clips[0].matchTitle) ? clips[0].title : `${clips[0].title} · ${clips[0].matchTitle}`;
+  show.discs = !pair && !(clips[0].story && clips[0].story.defender); document.getElementById('tDiscs').classList.toggle('on', show.discs);
+  markCams(); buildTimeline(); renderSide();
+  t = 0; fi = 0; setPlaying(true);
+  for (const s of stages()) s.setView();
+  const tm = hv('t');
+  if (tm !== null && item === startItem) { setPlaying(false); seek(Math.round(clips[0].t0 + +tm * FPS)); }
+  updateTimeline();
+}
+function seek(i) { const F = minFrames(); i = Math.max(0, Math.min(F - 1, i)); fi = i; t = i / FPS; for (const s of stages()) { s.snap = true; s.setFrame(i); } updateTimeline(); drawResult(); updateEventList(); }
+function minFrames() { return Math.min(...stages().map(s => (s.clip ? s.clip.ball.length : 1))); }
+
+// ---------- the switch ----------
+function setMode(m) {
+  mode = m; document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  for (const s of stages()) { if (s.clip && viewName === 'duel') s.setView(); else s.setFrame(fi); }
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+// ---------- time line ----------
+const tl = document.getElementById('timeline');
+function buildTimeline() {
+  tl.querySelectorAll('.tick,.ev').forEach(e => e.remove());
+  const c = stageA.clip, F = minFrames(), pct = i => 100 * i / Math.max(F - 1, 1);
+  const win = tl.querySelector('.win'), S = c.story;
+  if (S && S.defender) { win.style.display = ''; win.style.left = pct(c.t0) + '%'; win.style.width = (pct(c.t0 + 10) - pct(c.t0)) + '%'; } else win.style.display = 'none';
+  for (let s = Math.ceil(-c.t0 / FPS); s <= (F - 1 - c.t0) / FPS + 1e-9; s++) { const e = document.createElement('span'); e.className = 'tick'; e.textContent = `${s > 0 ? '+' : ''}${s} s`; e.style.left = pct(c.t0 + s * FPS) + '%'; tl.appendChild(e); }
+  if (current.type === 'pair' || !S || !show.story) return;
+  let lastLeft = -100, row = 0;
+  for (const ev of S.events) {
+    if (ev.kind === 'start') continue;
+    const e = document.createElement('span'); e.className = 'ev ' + ev.kind;
+    e.textContent = '▼ ' + ({ double: 'teammate steps in', helper: 'teammate already going', release: 'carrier releases', line: 'line broken', beaten: 'beaten', recovered: 'recovered', shot: 'shot' }[ev.kind] || ev.kind);
+    const left = Math.max(0, Math.min(100, pct(c.t0 + ev.t * FPS))); row = left - lastLeft < 14 ? 1 - row : 0; lastLeft = left;   // events before the clip: at its start
+    if (left === 0) e.style.transform = 'none';
+    e.style.left = left + '%'; e.style.top = row ? '0px' : '10px'; tl.appendChild(e);
+  }
+}
+function updateTimeline() { const F = minFrames(), p = 100 * fi / Math.max(F - 1, 1); tl.querySelector('.head').style.left = p + '%'; tl.querySelector('.prog').style.width = p + '%'; }
+let dragging = false;
+function tlSeek(ev) { const r = tl.getBoundingClientRect(); const f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); setPlaying(false); seek(Math.round(f * (minFrames() - 1))); }
+tl.addEventListener('pointerdown', e => { dragging = true; tl.setPointerCapture(e.pointerId); tlSeek(e); });
+tl.addEventListener('pointermove', e => { if (dragging) tlSeek(e); });
+tl.addEventListener('pointerup', () => { dragging = false; });
+
+// ---------- side panels: the essentials, the rest under "More details" ----------
+function renderSide() {
+  renderResult();
+  const st = document.getElementById('story'), s = active, S = s.story();
+  if (current && current.type === 'pair') {
+    st.innerHTML = `<div class="card"><div class="kind">${current.pair.kind}</div><h2>${current.pair.title}</h2>
+      <p class="story">For the tracking, almost the same run. The body shows two different choices.</p>
+      <details><summary>More details</summary><p>${current.pair.text}</p></details></div>`;
+  } else if (S) {
+    const c = s.clip, card = S.card || {};
+    st.innerHTML = `<div class="card"><div class="kind">${c.kind || c.section}</div><h2>${c.title}</h2>
+      ${current && current.cell ? '<button id="another" style="margin:2px 0 6px">another duel of this kind ↻</button>' : ''}
+      ${S.narration ? `<p class="story">${S.narration}</p>` : ''}
+      ${S.events.filter(e => e.kind !== 'start').length ? `<ul id="events">${S.events.map(e => `<li${e.kind === 'start' ? ' style="display:none"' : ''}>${e.t.toFixed(1)} s · ${e.text}</li>`).join('')}</ul>` : ''}
+      <details><summary>More details</summary>
+        ${Object.keys(card).length ? `<dl>${Object.entries(card).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
+        ${S.defender ? `<p>Rings: <span style="color:#c8323c">■</span> first defender · <span style="color:#2a78d6">■</span> carrier · <span style="color:#e0a91f">■</span> nearest teammate 1 s before · <span style="color:#7b3fbf">■</span> teammate who goes for the carrier (SkillCorner engagement: it starts when he sets off, not when he arrives).</p>` : ''}
+        ${S.note ? `<p>${S.note}</p>` : ''}</details></div>`;
+  } else st.innerHTML = s.clip ? `<div class="card"><div class="kind">${s.clip.section}</div><h2>${s.clip.title}</h2>${s.clip.story && s.clip.story.narration ? `<p class="story">${s.clip.story.narration}</p>` : ''}</div>` : '';
+  const an = document.getElementById('another'); if (an) an.onclick = () => current.btn.next();
+  const pl = document.getElementById('player'), P = s.byPid()[s.selected];
+  if (!P) { pl.innerHTML = `<div class="card"><p class="note" style="margin:0">Click any player to follow his body, instant by instant: his card appears here and the box in the view switches to him. Click the grass to go back.</p></div>`; return; }
+  const p = P.p, n = p.face.length;
+  const key = (C, L, codes) => [...codes].filter(c => c !== ' ').map(c => `<span><i class="sw" style="background:${C[c]}"></i>${L[c].replace(/^(chest|head) /, '')}</span>`).join('');
+  const share = (str, ch) => { const k = [...str].filter(x => x !== 'u'); return k.length ? Math.round(100 * k.filter(x => x === ch).length / k.length) + '%' : '—'; };
+  pl.innerHTML = `<div class="card"><div class="kind">${p.team === 'def' ? 'defending team' : 'attacking team'}</div>
+    <h2>${p.number ? '#' + p.number + ' ' : ''}${p.name} <span class="note">${p.role || ''}</span></h2>
+    <canvas id="strip" width="620" height="96"></canvas>
+    <div class="keyrows">
+      <div><b>1 · moves</b>${key(C_MOVE, MOVE, 'fl bs')}</div>
+      <div><b>2 · chest</b>${key(C_FACE, FACE, 'bsk')}</div>
+      <div><b>3 · head</b>${key(C_GAZE, GAZE, 'ba')}</div>
+      <div class="note"><span><i class="sw" style="background:#d9d7cf"></i>not known</span><span><i class="sw" style="background:#c8323c;width:3px"></i>start of the duel</span><span><i class="sw" style="background:#16181b;width:3px"></i>now</span></div>
+    </div>
+    <dl><dt>chest to the ball</dt><dd>${share(p.face, 'b')} of the clip</dd><dt>head on the ball</dt><dd>${share(p.gaze, 'b')} of the clip</dd></dl></div>`;
+  drawStrip();
+}
+function drawStrip() {
+  const cv = document.getElementById('strip'), s = active, P = s.byPid()[s.selected]; if (!cv || !P) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, p = P.p, n = p.move.length, rh = 26; ctx.clearRect(0, 0, W, H);
+  [[p.move, C_MOVE], [p.face, C_FACE], [p.gaze, C_GAZE]].forEach(([str, C], r) => { for (let k = 0; k < n; k++) { ctx.fillStyle = C[str[k] || 'u']; ctx.fillRect(Math.floor(k * W / n), 6 + r * (rh + 4), Math.ceil(W / n) + 1, rh); } });
+  ctx.fillStyle = '#c8323c'; ctx.fillRect(s.clip.t0 * W / n - 1, 0, 2, H); ctx.fillStyle = '#1b1b19'; ctx.fillRect(fi * W / n - 1.5, 0, 3, H);
+}
+function updateEventList() {
+  const S = active.story(); if (!S) return; const now = active.tRel(fi);
+  document.querySelectorAll('#events li').forEach((li, k) => { const e = S.events[k]; li.classList.toggle('past', !!e && e.t <= now + 1e-9); });
+  drawStrip();
+}
+
+// ---------- what the study finds (under the 3D view, for clips with a result) ----------
+const RES = M.results || {};
+const VCLASS = { 'holds': 'holds', 'holds, at the limit': 'limit', 'signal': 'signal', 'no difference': 'none' };
+const VCOL = { 'holds': '#c8323c', 'holds, at the limit': '#e0727a', 'signal': '#1b1b19', 'no difference': '#9a988f' };
+const C_FAC = '#c8323c', C_TUR = '#5f5e5a', INK = '#1b1b19', MUTED = '#5f5e5a', GRID = '#ebe9e1', FONT = '-apple-system,Helvetica,Arial,sans-serif';
+const PAD = { cRaw: { l: 40, r: 132, t: 12, b: 24 }, cEst: { l: 40, r: 14, t: 12, b: 24 } };
+const sgn = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1);
+let hoverT = null;
+const result = () => { if (current && current.type === 'pair') return [null, null]; const S = stageA.story(); return [S, S && S.result ? RES[S.result.measure] : null]; };
+function renderResult() {
+  const box = document.getElementById('result'), [S, r] = result();
+  if (!r) { box.innerHTML = ''; return; }
+  const ev = S.result.t;
+  box.innerHTML = `<div class="card"><div class="kind">What the study finds · all ${r.n.facing + r.n['runs back']} duels</div>
+    <h2>${r.title}<span class="verdict ${VCLASS[r.verdict] || 'none'}">${r.verdict}</span></h2>
+    <div class="charts">
+      <div><div class="ctitle">${r.still ? "Share of duels in which the carrier still has the ball" : "Share of duels in which it has happened"}</div><canvas id="cRaw"></canvas></div>
+      <div><div class="ctitle">Facing − runs back, same situation (points)</div><canvas id="cEst"></canvas></div>
+    </div>
+    <div id="readout"></div>
+    <details><summary>More details</summary><p>${r.text}</p>
+      <p>${r.still ? (ev != null ? `In this duel the carrier lets the ball go at ${ev.toFixed(1)} s (ringed dot).` : 'In this duel the carrier still has the ball at 3 s.') : (ev != null ? `In this duel it happens at ${ev.toFixed(1)} s (ringed dot).` : 'In this duel it does not happen within 3 s.')}
+      Left: raw shares (${r.n.facing} duels facing the play, ${r.n['runs back']} running back). Right: estimate by instant; dot: estimate, line: 95% interval, light bar: joint band. Source: ${r.source}.</p></details></div>`;
+  for (const id of ['cRaw', 'cEst']) {
+    const cv = document.getElementById(id), pl = PAD[id];
+    cv.addEventListener('mousemove', e => { const b = cv.getBoundingClientRect(); hoverT = Math.max(0, Math.min(3, 3 * (e.clientX - b.left - pl.l) / (b.width - pl.l - pl.r))); drawResult(); });
+    cv.addEventListener('mouseleave', () => { hoverT = null; drawResult(); });
+  }
+  drawResult();
+}
+function prep(cv) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); return [ctx, w, h];
+}
+function axes(ctx, w, h, pad, X, Yv, ticks, pct) {
+  ctx.font = `11px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  for (const v of ticks) {
+    const y = Yv(v); ctx.strokeStyle = v === 0 ? INK : GRID; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = MUTED; ctx.fillText(pct ? `${v}%` : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), pad.l - 6, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const s of [0, 1, 2, 3]) ctx.fillText(`${s} s`, X(s), h - pad.b + 6);
+}
+function cursorAt(ctx, X, pad, h, tc) { if (tc < 0 || tc > 3) return; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(tc), pad.t); ctx.lineTo(X(tc), h - pad.b); ctx.stroke(); }
+function niceStep(range) { for (const s of [1, 2, 5, 10, 20]) if (range / s <= 6) return s; return 50; }
+function dot(ctx, x, y, rad, col) { ctx.beginPath(); ctx.arc(x, y, rad + 2, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); }
+function ringDot(ctx, x, y, col) { ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 3, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); }
+function drawResult() {
+  const [S, r] = result(); if (!r || !stageA.clip) return;
+  const cr = document.getElementById('cRaw'), ce = document.getElementById('cEst'); if (!cr || !ce) return;
+  const tc = hoverT ?? stageA.tRel(fi), step = r.t[1] - r.t[0];
+  const at = (arr, tt) => arr[Math.max(0, Math.min(arr.length - 1, Math.round(tt / step)))];
+  {
+    const pad = PAD.cRaw, [ctx, w, h] = prep(cr);
+    const top = Math.max(10, Math.ceil(Math.max(...r.facing, ...r['runs back']) / 10) * 10), st = niceStep(top);
+    const X = tt => pad.l + (w - pad.l - pad.r) * tt / 3, Yv = v => h - pad.b - (h - pad.t - pad.b) * v / top;
+    const ticks = []; for (let v = 0; v <= top + 1e-9; v += st) ticks.push(v);
+    axes(ctx, w, h, pad, X, Yv, ticks, true);
+    const LINES = [['runs back', C_TUR, [6, 4]], ['facing', C_FAC, []]];
+    for (const [g, col, dash] of LINES) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath();
+      r.t.forEach((tt, k) => { const x = X(tt), y = Yv(r[g][k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]);
+    }
+    let yf = Yv(r.facing[r.facing.length - 1]), yt = Yv(r['runs back'][r['runs back'].length - 1]);
+    if (Math.abs(yf - yt) < 16) { const m = (yf + yt) / 2, s = yf <= yt ? -1 : 1; yf = m + s * 8; yt = m - s * 8; }
+    ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const [g, col, dash] of LINES) {
+      const y = g === 'facing' ? yf : yt, x0 = w - pad.r + 6;
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + 16, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = INK; ctx.fillText(`${g === 'facing' ? 'facing the play' : 'runs back'} ${Math.round(r[g][r[g].length - 1])}%`, x0 + 21, y);
+    }
+    cursorAt(ctx, X, pad, h, tc);
+    if (tc >= 0 && tc <= 3) for (const [g, col] of LINES) dot(ctx, X(tc), Yv(at(r[g], tc)), 3.5, col);
+    if (S.result.t != null) {
+      const x = X(S.result.t), y = Yv(at(r[S.group], S.result.t));
+      ringDot(ctx, x, y, S.group === 'facing' ? C_FAC : C_TUR);
+      ctx.fillStyle = INK; ctx.font = `600 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('this duel', x, y - 10);
+    }
+  }
+  {
+    const pad = PAD.cEst, [ctx, w, h] = prep(ce);
+    let lo = Math.min(0, ...r.est.map(e => e.jl)), hi = Math.max(0, ...r.est.map(e => e.jh)); const st = niceStep(hi - lo);
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st; if (hi - lo < st) hi = lo + st;
+    const X = tt => pad.l + (w - pad.l - pad.r) * tt / 3, Yv = v => h - pad.b - (h - pad.t - pad.b) * (v - lo) / (hi - lo);
+    const ticks = []; for (let v = lo; v <= hi + 1e-9; v += st) ticks.push(Math.round(v));
+    axes(ctx, w, h, pad, X, Yv, ticks, false);
+    const col = VCOL[r.verdict] || MUTED;
+    for (const e of r.est) {
+      if (e.low === 0 && e.high === 0) continue;
+      const a = e.t <= tc + 1e-9 ? 1 : 0.3, x = X(e.t);
+      ctx.globalAlpha = 0.22 * a; ctx.fillStyle = col; ctx.fillRect(x - 7, Yv(e.jh), 14, Yv(e.jl) - Yv(e.jh));
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, Yv(e.low)); ctx.lineTo(x, Yv(e.high)); ctx.stroke();
+      dot(ctx, x, Yv(e.tau), 4.5, col);
+    }
+    ctx.globalAlpha = 1; cursorAt(ctx, X, pad, h, tc);
+  }
+  const ro = document.getElementById('readout');
+  if (tc < 0) { ro.innerHTML = ''; return; }
+  const tt = Math.min(tc, 3), e = [...r.est].reverse().find(x => x.t <= tt + 1e-9 && !(x.low === 0 && x.high === 0));
+  ro.innerHTML = `<b>${tt.toFixed(1)} s</b> · facing the play ${at(r.facing, tt).toFixed(0)}% · runs back ${at(r['runs back'], tt).toFixed(0)}%`
+    + (e ? ` · same situation: <b>${sgn(e.tau)} points</b>` : '');
+}
+
+// ---------- the study in one figure ----------
+const overlay = document.getElementById('overlay');
+function overview(on) { overlay.style.display = on ? 'flex' : 'none'; }
+if (M.overview) { document.getElementById('overviewImg').src = M.overview; document.getElementById('openOverview').style.display = ''; }
+document.getElementById('openOverview').onclick = () => overview(true);
+document.getElementById('closeOverview').onclick = () => overview(false);
+overlay.addEventListener('click', e => { if (e.target === overlay) overview(false); });
+
+// ---------- list ----------
+const list = document.getElementById('list'), ITEMS = [];
+function itemButton(it, html, cls, parent) { const b = document.createElement('button'); b.className = 'item' + (cls ? ' ' + cls : ''); b.innerHTML = html; b.onclick = () => load(it); it.btn = b; ITEMS.push(it); parent.appendChild(b); }
+if ((M.pairs || []).length) {
+  const h = document.createElement('h3'); h.textContent = 'Start here'; list.appendChild(h);
+  M.pairs.forEach((pr, k) => itemButton({ type: 'pair', k, pair: pr }, `${pr.title}<small>${pr.kind}</small>`, 'pair', list));
+}
+const SECTIONS = { chapters: 'Chapters', explore: null, examples: 'All the duels', tool: 'The tool on every player', moments: 'Moments' };
+Object.entries(SECTIONS).forEach(([sec, name]) => {
+  const items = M.clips.map((c, k) => [c, k]).filter(([c]) => c.section === sec); if (!items.length) return;
+  if (sec === 'explore') { exploreTable(items); return; }
+  let box = list;
+  if (sec === 'examples') { box = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = `${name} (${items.length})`; box.appendChild(sm); list.appendChild(box); }
+  else { const h = document.createElement('h3'); h.textContent = name; list.appendChild(h); }
+  for (const [c, k] of items) itemButton({ type: 'clip', k }, `${c.title}${c.kind ? `<small>${c.kind}</small>` : ''}`, '', box);
+});
+function markList() { ITEMS.forEach(it => it.btn && it.btn.classList.remove('on')); if (current && current.btn) current.btn.classList.add('on'); }
+// "Explore the duels": the 2×2 table of the study; a click plays a duel of that cell, the next click another one
+function exploreTable(items) {
+  const X = M.explore; if (!X) return;
+  const h = document.createElement('h3'); h.textContent = `Explore the ${X.total} duels`; list.appendChild(h);
+  const note = document.createElement('div'); note.className = 'xnote'; note.textContent = 'A teammate steps in on the carrier within 3 s? Click a cell to watch a duel of that kind, again for another one.'; list.appendChild(note);
+  const byId = Object.fromEntries(items.map(([c, k]) => [c.id, k]));
+  const tab = document.createElement('table'); tab.className = 'xt';
+  tab.innerHTML = '<tr><th></th><th>steps in</th><th>no one</th></tr>';
+  for (const g of ['facing', 'runs back']) {
+    const tr = document.createElement('tr'); tr.innerHTML = `<th class="row ${gcls(g)}">${g === 'facing' ? 'facing the play' : 'runs back'}</th>`;
+    for (const helped of [true, false]) {
+      const cell = X.cells.find(c => c.group === g && c.help === helped), td = document.createElement('td'), b = document.createElement('button');
+      b.innerHTML = `<b>${cell.share}%</b><small>${cell.n} duels</small>`; b.title = `${cell.n} duels · click: watch one of them`;
+      const pool = cell.clips.filter(id => id in byId).map(id => { const it = { type: 'clip', k: byId[id], btn: b }; ITEMS.push(it); return it; });
+      pool.forEach(it => { it.cell = pool; });
+      let next = 0; b.onclick = () => { if (!pool.length) return; load(pool[next % pool.length]); next++; };
+      b.next = () => b.onclick();
+      td.appendChild(b); tr.appendChild(td);
+    }
+    tab.appendChild(tr);
+  }
+  list.appendChild(tab);
+}
+
+// ---------- controls ----------
+function setPlaying(p) { playing = p; document.getElementById('play').textContent = p ? '⏸ pause' : '▶ play'; }
+document.getElementById('play').onclick = () => setPlaying(!playing);
+document.querySelectorAll('.spd').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.spd').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelector('.spd[data-s="0.5"]').classList.add('on');
+function markCams() { document.querySelectorAll('.cam').forEach(b => b.classList.toggle('on', b.dataset.v === viewName)); }
+document.querySelectorAll('.cam').forEach(b => b.onclick = () => { viewName = b.dataset.v; markCams(); for (const s of stages()) s.setView(); });
+function toggle(id, key, after) { const b = document.getElementById(id); b.classList.toggle('on', show[key]); b.onclick = () => { show[key] = !show[key]; b.classList.toggle('on', show[key]); for (const s of stages()) if (s.ballTrail) s.ballTrail.visible = show.trail && !SHOT; if (after) after(); for (const s of stages()) s.setFrame(fi); }; }
+toggle('tStory', 'story', () => { renderSide(); buildTimeline(); }); toggle('tDiscs', 'discs'); toggle('tTags', 'tags'); toggle('tTrail', 'trail');
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') overview(false);
+  else if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 't' || e.key === 'T') setMode(mode === 'body' ? 'tracking' : 'body');
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = ITEMS.indexOf(current) + (e.key === 'ArrowRight' ? 1 : -1); load(ITEMS[(k + ITEMS.length) % ITEMS.length]); }
+  else if ((e.key === '.' || e.key === ',') && stageA.clip) { setPlaying(false); seek(fi + (e.key === '.' ? 1 : -1)); }
+});
+
+// ---------- loop: positions drawn between frames, so the motion is smooth at any speed ----------
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);                       // first, so that an error in one frame never stops the animation
+  const dt = Math.max(0, Math.min((now - last) / 1000, 0.25)) || 0; last = now;
+  try {
+    if (playing && stageA.clip) {
+      const F = minFrames(); t = Math.max(0, t + dt * speed); let ft = t * FPS; if (ft >= F + 12) { t = 0; ft = 0; }
+      let i = Math.floor(ft), a = ft - i; if (i >= F - 1) { i = F - 1; a = 0; }
+      const changed = i !== fi; fi = i;
+      for (const s of stages()) s.setFrame(i, a, changed);
+      if (changed) { updateTimeline(); drawResult(); updateEventList(); }
+    }
+    for (const s of stages()) s.render();
+  } catch (e) { stageA.error(e.message || String(e)); }
+}
+setMode(mode); markCams();
+// the address can open a clip or a pair and pause at an instant: #c=3&t=1.5 (clip number in the manifest, from 1) · #p=1 · &mode=tracking · &view=duel
+const cm = hv('c'), pm = hv('p');
+const startItem = pm ? ITEMS.find(it => it.type === 'pair' && it.k === +pm - 1)
+  : cm ? (ITEMS.find(it => it.type === 'clip' && it.k === +cm - 1) || { type: 'clip', k: +cm - 1 })
+  : ITEMS[0];
+load(startItem);
+if (/(^#|&)overview(&|$)/.test(HASH)) overview(true);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

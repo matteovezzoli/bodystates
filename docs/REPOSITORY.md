@@ -25,11 +25,11 @@ notebooks/         02_tool_validation, 03_delay_when, 04_delay_effect, 05_duel_p
                    06_second_defender, 07_protect_goal, 08_summary, 09_from_tracking
 results/           small tables of the main estimates, written by notebooks 04–07 and read by 08
 figures/           figure1.png and figure2.png of the README (scripts/make_figure1.py, make_figure2.py)
-viewer/            the 3D viewer (index.html + manifest.js + clips/), built by scripts/make_viewer.py
+viewer/            the 3D viewer (index.html + manifest.js + clips/), built by scripts/make_viewer.py (not committed)
 scripts/           reproduce.sh, get_data.py, figures, viewer, validation sets; notebooks/ builds and runs the notebooks
 tests/             automated tests
 validation/        validation samples, keys and the author's labels (v1/, v2 at the top level, v3/, v4/)
-docs/              project notes
+docs/              project notes; docs/viewer/ is the published copy of the 3D viewer (GitHub Pages)
 data/              SkillCorner data (downloaded by scripts/get_data.py, never committed)
 ```
 
@@ -73,6 +73,7 @@ Open `viewer/index.html` in a browser (it loads three.js from the internet). Bui
 .venv/bin/python scripts/make_viewer.py                 # the pair of figure 1, four chapters, the 2×2 table of duels, the tool on every player
 .venv/bin/python scripts/make_viewer.py --all-duels     # every duel of the study instead of the table
 .venv/bin/python scripts/make_viewer.py --clip 1925299:30000:30200   # any window of pose frames
+.venv/bin/python scripts/make_viewer.py --out docs/viewer             # the published copy (GitHub Pages, from main /docs)
 ```
 Sections: *Start here* (the two duels of figure 1 side by side, switching between what the tracking sees and what the body shows), *Chapters* (one duel for each finding, chosen by a rule written in `make_viewer.py`), *Explore the 541 duels* (facing / runs back × a teammate steps in or not, with duels drawn at random in each cell), *The tool on every player* (the 5 s before a shot, one per match). The address can open a clip at an instant: `index.html#c=3&t=1.5`; photo mode for still images: `&shot&cam=dx,dy,dz`.
 

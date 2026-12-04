@@ -344,7 +344,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all-duels", action="store_true", help="export every duel of the study as an example")
     ap.add_argument("--clip", action="append", default=[], help="MATCH:START:END in pose frames (defending team: the one out of possession at START)")
+    ap.add_argument("--out", default=str(OUT), help="output folder (default: viewer/; the published copy for GitHub Pages: docs/viewer)")
     args = ap.parse_args()
+    out_dir = Path(args.out)
     d = duels()
     specs = {m: [] for m in paths.POSE_MATCHES}
     print(f"{len(d)} duels ({(d.group == 'facing').sum()} facing, {(d.group == 'runs back').sum()} runs back)")
@@ -385,10 +387,10 @@ def main() -> None:
     rank = {"pairs": 0, "chapters": 1, "explore": 2, "examples": 3, "tool": 4, "moments": 5}
     clips.sort(key=lambda c: (rank[c["section"]], c["id"]))
     summary = RES / "summary.png"          # the figure of notebook 08
-    out = viewer.write(clips, OUT, results=results, assets={"summary.png": summary} if summary.exists() else None,
+    out = viewer.write(clips, out_dir, results=results, assets={"summary.png": summary} if summary.exists() else None,
                        pairs=[pair], explore=explore)
-    size = sum(f.stat().st_size for f in (OUT / "clips").glob("*.js")) / 1e6
-    print(f"{out} · {len(clips)} clips, {size:.1f} MB in viewer/clips/")
+    size = sum(f.stat().st_size for f in (out_dir / "clips").glob("*.js")) / 1e6
+    print(f"{out} · {len(clips)} clips, {size:.1f} MB in {out_dir / 'clips'}")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@
   --accent:#c8323c; --help:#7b3fbf; --blue:#2a78d6; --yellow:#e0a91f; --red:#c0392b; --green:#2f7d4f; --purple:#8a5cd6;
   --ink-soft:rgba(20,22,20,.78);
 }
+.credit { font-size:12px; color:var(--faint); margin:8px 2px 2px; } .credit a { color:var(--muted); }
 * { box-sizing:border-box; }
 html, body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; line-height:1.45; }
 #wrap { max-width:1560px; margin:0 auto; padding:10px 16px 32px; }
@@ -98,7 +99,7 @@ button:hover { border-color:var(--muted); } button.on { background:var(--fg); co
 #overlay .box { background:var(--panel); border-radius:12px; padding:16px 20px; max-width:1060px; width:100%; }
 #overlay img { width:100%; height:auto; display:block; margin:8px 0; }
 /* photo mode (#...&shot): only the 3D scene, for still images and video frames */
-body.shot #bar, body.shot #list, body.shot #side, body.shot .row, body.shot #modebar, body.shot .legend, body.shot #result,
+body.shot #bar, body.shot #list, body.shot #side, body.shot .row, body.shot #modebar, body.shot .legend, body.shot .credit, body.shot #result,
 body.shot .clock, body.shot .banner, body.shot .labels, body.shot .hud, body.shot .cap, body.shot #overlay { display:none !important; }
 body.shot #wrap { padding:0; max-width:none; } body.shot #main { display:block; margin:0; }
 body.shot .stage { height:100vh !important; border-radius:0; }
@@ -140,6 +141,7 @@ body.shot .stage { height:100vh !important; border-radius:0; }
     under the player in focus:<span class="cue" style="background:#fff;border:1px solid #999"></span>where he runs<span class="cue" style="background:#ffcf33"></span>where his chest points<span class="cue" style="background:#a45cff"></span>where his head points
     · click a player · drag to rotate · keys: space, , . and T
   </div>
+  <div class="credit">Data: <a href="https://github.com/SkillCorner/opendata">SkillCorner Open Data</a> and <a href="https://huggingface.co/datasets/SkillCorner/opendata-bodypose">SkillCorner Body Pose</a> (A-League 2024/25, MIT licence) · code and study: <a href="https://github.com/matteovezzoli/bodystates">github.com/matteovezzoli/bodystates</a> (MIT licence)</div>
 </div>
 <div id="overlay"><div class="box">
   <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:17px">The study in one figure</h2>

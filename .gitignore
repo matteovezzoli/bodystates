@@ -10,7 +10,7 @@ build/
 
 # derived from SkillCorner data (positions and bodies of the players): not redistributed,
 # rebuilt by scripts/reproduce.sh (viewer, figure 1 scenes) or by scripts/make_validation_*.py
-viewer/
+/viewer/
 figures/fig1_viewer/
 validation/**/*.html
 validation/**/*.png
