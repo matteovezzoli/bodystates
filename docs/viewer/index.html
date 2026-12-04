@@ -103,6 +103,17 @@ body.shot #bar, body.shot #list, body.shot #side, body.shot .row, body.shot #mod
 body.shot .clock, body.shot .banner, body.shot .labels, body.shot .hud, body.shot .cap, body.shot #overlay { display:none !important; }
 body.shot #wrap { padding:0; max-width:none; } body.shot #main { display:block; margin:0; }
 body.shot .stage { height:100vh !important; border-radius:0; }
+/* talk mode (#...&present): the scene fills the window, with the switch and the time line; larger labels, for videos and talks */
+body.present #bar, body.present #list, body.present #side, body.present .legend, body.present .credit, body.present #result,
+body.present .row + .row, body.present #play, body.present .spd { display:none !important; }
+body.present #wrap { padding:12px 16px 0; max-width:none; } body.present #main { display:block; margin:0; }
+body.present .stage, body.present #stages.pair .stage { height:calc(100vh - 150px); min-height:0; }
+body.present .seg button { font-size:17px; padding:9px 18px; }
+body.present .tag { font-size:15px; } body.present .tag.small { font-size:12px; } body.present .cap { font-size:16px; }
+body.present .clock { font-size:17px; } body.present .banner { font-size:16px; } body.present #stages.pair .banner { top:50px; }
+body.present .hud { transform:scale(1.15); transform-origin:left bottom; }
+body.present #timeline { margin:0 18px; }
+body.present #timeline .tick, body.present #timeline .ev { font-size:13px; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -163,6 +174,7 @@ const hv = k => { const m = new RegExp('(?:^#|&)' + k + '=([^&]*)').exec(HASH); 
 const SHOT = /(^#|&)shot(&|$)/.test(HASH), CAM = /cam=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(HASH);
 const AIM_DUEL = hv('aim') === 'duel';     // with &cam=: offset from the middle of the first defender and the carrier, not from the player
 if (SHOT) document.body.classList.add('shot');
+if (/(^#|&)present(&|$)/.test(HASH)) document.body.classList.add('present');
 const CUES = new Set((hv('cues') ?? (SHOT ? 'head' : 'run,chest,head')).split(',').filter(Boolean));
 const MOVE = { f: 'runs forward', l: 'slides sideways', b: 'backpedals', s: 'still', u: 'not known' };
 const FACE = { b: 'chest to the ball', s: 'chest side-on', k: 'back to the ball', u: 'chest not known' };
@@ -844,8 +856,9 @@ function exploreTable(items) {
 // ---------- controls ----------
 function setPlaying(p) { playing = p; document.getElementById('play').textContent = p ? '⏸ pause' : '▶ play'; }
 document.getElementById('play').onclick = () => setPlaying(!playing);
-document.querySelectorAll('.spd').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.spd').forEach(x => x.classList.toggle('on', x === b)); });
-document.querySelector('.spd[data-s="0.5"]').classList.add('on');
+function setSpeed(s) { speed = s; document.querySelectorAll('.spd').forEach(x => x.classList.toggle('on', +x.dataset.s === s)); }
+document.querySelectorAll('.spd').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+setSpeed(+hv('spd') || 0.5);
 function markCams() { document.querySelectorAll('.cam').forEach(b => b.classList.toggle('on', b.dataset.v === viewName)); }
 document.querySelectorAll('.cam').forEach(b => b.onclick = () => { viewName = b.dataset.v; markCams(); for (const s of stages()) s.setView(); });
 function toggle(id, key, after) { const b = document.getElementById(id); b.classList.toggle('on', show[key]); b.onclick = () => { show[key] = !show[key]; b.classList.toggle('on', show[key]); for (const s of stages()) if (s.ballTrail) s.ballTrail.visible = show.trail && !SHOT; if (after) after(); for (const s of stages()) s.setFrame(fi); }; }
@@ -857,6 +870,24 @@ window.addEventListener('keydown', e => {
   else if (e.key === 't' || e.key === 'T') setMode(mode === 'body' ? 'tracking' : 'body');
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = ITEMS.indexOf(current) + (e.key === 'ArrowRight' ? 1 : -1); load(ITEMS[(k + ITEMS.length) % ITEMS.length]); }
   else if ((e.key === '.' || e.key === ',') && stageA.clip) { setPlaying(false); seek(fi + (e.key === '.' ? 1 : -1)); }
+});
+
+// ---------- remote control: a page that embeds the viewer (for a talk, with &present) can drive it ----------
+// frame.contentWindow.postMessage({ c: 3 } or { p: 1 }, plus any of mode: 'body', spd: 0.25, view: 'side', restart: true, play: false, discs: true, sel: <player id>, story: false }, '*')
+window.addEventListener('message', async e => {
+  const d = e.data; if (!d || typeof d !== 'object' || e.source !== window.parent || window.parent === window) return;
+  const it = d.p ? ITEMS.find(x => x.type === 'pair' && x.k === +d.p - 1) : d.c ? ITEMS.find(x => x.type === 'clip' && x.k === +d.c - 1) : null;
+  if (d.spd) setSpeed(+d.spd);
+  if (d.view) { viewName = d.view; markCams(); }
+  if (d.mode) setMode(d.mode);
+  if (it && it !== current) await load(it);
+  else if (d.restart) { seek(0); setPlaying(true); }
+  if ('story' in d) { show.story = !!d.story; document.getElementById('tStory').classList.toggle('on', show.story); renderSide(); buildTimeline(); }
+  if ('discs' in d) { show.discs = !!d.discs; document.getElementById('tDiscs').classList.toggle('on', show.discs); }
+  if ('sel' in d) { stageA.selected = d.sel; renderSide(); }
+  if ('sel' in d || d.view) for (const s of stages()) s.setView();
+  else for (const s of stages()) s.setFrame(fi);
+  if ('play' in d) setPlaying(!!d.play);
 });
 
 // ---------- loop: positions drawn between frames, so the motion is smooth at any speed ----------
