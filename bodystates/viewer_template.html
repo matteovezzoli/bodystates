@@ -174,7 +174,8 @@ const hv = k => { const m = new RegExp('(?:^#|&)' + k + '=([^&]*)').exec(HASH); 
 const SHOT = /(^#|&)shot(&|$)/.test(HASH), CAM = /cam=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(HASH);
 const AIM_DUEL = hv('aim') === 'duel';     // with &cam=: offset from the middle of the first defender and the carrier, not from the player
 if (SHOT) document.body.classList.add('shot');
-if (/(^#|&)present(&|$)/.test(HASH)) document.body.classList.add('present');
+const PRESENT = /(^#|&)present(&|$)/.test(HASH);
+if (PRESENT) document.body.classList.add('present');
 const CUES = new Set((hv('cues') ?? (SHOT ? 'head' : 'run,chest,head')).split(',').filter(Boolean));
 const MOVE = { f: 'runs forward', l: 'slides sideways', b: 'backpedals', s: 'still', u: 'not known' };
 const FACE = { b: 'chest to the ball', s: 'chest side-on', k: 'back to the ball', u: 'chest not known' };
@@ -487,7 +488,8 @@ class Stage {
       for (const P of this.players) {
         const xy = P.p.pos[i]; if (!xy) continue; const d = Math.hypot(xy[0] - cx, xy[1] - cy);
         if ((viewName === 'carrier' || SHOT) && d < 3 && P.p.pid !== this.focusPid()) { P.g.visible = P.pawn.visible = false; P.tag.visible = false; }
-        if (d < 12 || SHOT) P.pawn.visible = false;   // simple figures (no pose) only in the background, never in photos
+        if (PRESENT && P.pawn.visible) P.disc.visible = false;   // in talks, no chest disc without a body
+        if (d < 12 || SHOT || PRESENT) P.pawn.visible = false;   // simple figures (no pose) only in the background, never in photos or talks
       }
     }
     if (!full) return;
@@ -882,6 +884,7 @@ window.addEventListener('message', async e => {
   if (d.mode) setMode(d.mode);
   if (it && it !== current) await load(it);
   else if (d.restart) { seek(0); setPlaying(true); }
+  if ('t' in d && stageA.clip) seek(Math.round(stageA.clip.t0 + +d.t * FPS));      // seconds from the start of the duel
   if ('story' in d) { show.story = !!d.story; document.getElementById('tStory').classList.toggle('on', show.story); renderSide(); buildTimeline(); }
   if ('discs' in d) { show.discs = !!d.discs; document.getElementById('tDiscs').classList.toggle('on', show.discs); }
   if ('sel' in d) { stageA.selected = d.sel; renderSide(); }
