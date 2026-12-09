@@ -159,8 +159,8 @@ def closest_mate_m(r: pd.Series) -> float:
     """Smallest distance (m) between the carrier and a teammate of the first defender, from 0 to 3 s."""
     st = states.body_states(int(r.match_id))
     w = st[st.frame.between(int(r.start), int(r.start) + POST)][["player_id", "frame", "team_id", "x", "y"]]
-    car = w[w.player_id == int(r.carrier_id)].set_index("frame")[["x", "y"]]
-    mates = w[(w.team_id == int(r.team_id)) & (w.player_id != int(r.defender_id))].join(car, on="frame", rsuffix="_c")
+    car = w[w.player_id == int(r.carrier_id)].set_index("frame")[["x", "y"]].add_suffix("_c")
+    mates = w[(w.team_id == int(r.team_id)) & (w.player_id != int(r.defender_id))].join(car, on="frame")
     dist = np.hypot(mates.x - mates.x_c, mates.y - mates.y_c)
     return float(dist.min()) if dist.notna().any() else np.inf
 

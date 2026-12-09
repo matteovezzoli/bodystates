@@ -68,9 +68,9 @@ def attacks_positive(match_id: int, team_ids, periods) -> np.ndarray:
 def events(match_id: int) -> pd.DataFrame:
     """SkillCorner dynamic events, with the pose frame of start and end added."""
     ev = pd.read_csv(paths.match_dir(match_id) / f"{match_id}_dynamic_events.csv", low_memory=False)
-    ev["pose_start"] = (ev.frame_start * POSE_PER_TRACKING).round().astype(int)
-    ev["pose_end"] = (ev.frame_end * POSE_PER_TRACKING).round().astype(int)
-    return ev
+    pose = pd.DataFrame({"pose_start": (ev.frame_start * POSE_PER_TRACKING).round().astype(int),
+                         "pose_end": (ev.frame_end * POSE_PER_TRACKING).round().astype(int)}, index=ev.index)
+    return pd.concat([ev, pose], axis=1)        # in one go: column by column fragments the table (pandas 3)
 
 
 def _on_pitch(players: pd.DataFrame, match_id: int) -> np.ndarray:

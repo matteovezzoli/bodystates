@@ -1,0 +1,33 @@
+# The unit tests (no data needed) on every push, with the versions of requirements.txt,
+# on Linux, macOS and Windows and on Python 3.9 to 3.15.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        python: ["3.9", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - { os: macos-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.15" }
+          - { os: windows-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.15" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (exact versions of requirements.txt)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q

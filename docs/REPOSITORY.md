@@ -27,7 +27,7 @@ results/           small tables of the main estimates, written by notebooks 04�
 figures/           figure1.png and figure2.png of the README (scripts/make_figure1.py, make_figure2.py)
 viewer/            the 3D viewer (index.html + manifest.js + clips/), built by scripts/make_viewer.py (not committed)
 scripts/           reproduce.sh, get_data.py, figures, viewer, validation sets; notebooks/ builds and runs the notebooks
-tests/             automated tests
+tests/             automated tests (no data needed; run on GitHub at every push: .github/workflows/tests.yml)
 validation/        validation samples, keys and the author's labels (v1/, v2 at the top level, v3/, v4/)
 docs/              project notes; docs/viewer/ is the published copy of the 3D viewer (GitHub Pages)
 data/              SkillCorner data (downloaded by scripts/get_data.py, never committed)
@@ -47,6 +47,11 @@ bash scripts/reproduce.sh                      # or: PYTHON=python3.12 bash scri
 It creates `.venv` with the exact versions, downloads and extracts the data, runs the tests, executes the notebooks in order,
 draws the two README figures (figure 1 needs a Chromium-based browser for its 3D images) and builds the 3D viewer.
 
+Versions: the results were computed with Python 3.9 and the versions pinned in `requirements.txt` (the same results with 3.12).
+numpy, pandas, pyarrow and matplotlib at those versions have no ready-made files for Python 3.13 or newer, so there
+`requirements.txt` installs newer ones (numpy 2.5, pandas 3.1, pyarrow 26, matplotlib 3.11): the whole reproduction gives the
+same tables on Python 3.13, 3.14 and 3.15.
+
 ## Setup, step by step
 ```bash
 python3 -m venv .venv
@@ -55,7 +60,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/get_data.py               # SkillCorner data (~1.3 GB) into data/, then extraction (~1 min per match)
 ```
 `get_data.py` downloads from the official sources only what the code reads: for matches 1925299 and 1996435, `<id>_match.json` and `<id>_dynamic_events.csv` from github.com/SkillCorner/opendata (no tracking: the pose files already hold every player's position at 25 fps) and `<id>.jsonl.zip` from huggingface.co/datasets/SkillCorner/opendata-bodypose.
-To use only the package elsewhere: `pip install .` (looser minimum versions, see `pyproject.toml`). Code under the MIT licence (`LICENSE.md`); the SkillCorner data keep their own terms (MIT).
+To use only the package elsewhere: `pip install git+https://github.com/matteovezzoli/bodystates` (looser minimum versions, see `pyproject.toml`), then `bs.download(match_id)`. Code under the MIT licence (`LICENSE.md`); the SkillCorner data keep their own terms (MIT).
 
 Notebooks are built and executed from their scripts, in order (08 reads the results written by 04–07), e.g.:
 ```bash
@@ -81,12 +86,12 @@ Sections: *Start here* (the two duels of figure 1 side by side, switching betwee
 ```python
 import bodystates as bs
 
-bs.prepare(1925299)                  # once per match: pose archive -> parquet tables (~1 min)
+bs.download(1925299)                 # once per match: open data + pose (~630 MB), then the parquet tables (~1 min)
 s = bs.body_states(1925299)          # player × frame: move, facing, gaze, angles, speed, position (cached)
 runs = bs.episodes(s, "move", 10)    # continuous stretches in the same way of moving, at least 0.4 s
 gaze = bs.gaze_profile(s)            # time on the ball, gaze switches per second, Jordet scans per second
 ```
-The data are read from the folder in the environment variable `BODYSTATES_DATA` if set, otherwise from `data/` in the repository; `bs.set_data_dir(path)` changes it from code.
+The data are read from (and downloaded to) the folder in the environment variable `BODYSTATES_DATA` if set, otherwise `data/` in the repository, otherwise `data/` in the current folder; `bs.set_data_dir(path)` changes it from code. `bs.prepare(match_id)` alone turns a pose archive already on disk into the tables.
 
 The study of the retreating first defender uses the other modules:
 ```python

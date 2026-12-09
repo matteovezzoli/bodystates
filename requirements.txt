@@ -1,9 +1,15 @@
-# Exact versions with which the results were computed (Python 3.9).
+# Exact versions with which the results were computed (Python 3.9; the same results with 3.12).
+# numpy, pandas, pyarrow and matplotlib at those versions have no ready-made files for Python 3.13
+# or newer: there the newer versions below are installed (same results, checked on 3.13, 3.14, 3.15).
 # pyproject.toml lists the looser minimum versions for using the package elsewhere.
-numpy==2.0.2
-pandas==2.3.3
-pyarrow==21.0.0
-matplotlib==3.9.4
+numpy==2.0.2; python_version < "3.13"
+pandas==2.3.3; python_version < "3.13"
+pyarrow==21.0.0; python_version < "3.13"
+matplotlib==3.9.4; python_version < "3.13"
+numpy==2.5.5; python_version >= "3.13"
+pandas==3.1.2; python_version >= "3.13"
+pyarrow==26.0.1; python_version >= "3.13"
+matplotlib==3.11.2; python_version >= "3.13"
 ipykernel==6.31.0
 jinja2==3.1.6            # pandas .style, for the formatted tables of the notebooks
 nbformat==5.10.4

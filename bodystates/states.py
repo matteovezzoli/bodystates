@@ -371,7 +371,7 @@ def gaze_track(states: pd.DataFrame) -> pd.Series:
     block = np.cumsum(np.r_[True, (pid[1:] != pid[:-1]) | (mid[1:] != mid[:-1]) | (f[1:] != f[:-1] + 1)
                             | (known[1:] != known[:-1])])
     raw = pd.Series(np.where(a <= ON_BALL_DEG, "ball", np.where(a > AWAY_DEG, "away", None)), dtype=object)
-    track = raw.groupby(block).ffill().fillna(UNKNOWN).to_numpy(dtype=object)
+    track = raw.groupby(block).ffill().fillna(UNKNOWN).to_numpy(dtype=object, copy=True)
     track[~known] = UNKNOWN
     track = stabilise(track, block, EVENT_MIN_FRAMES)
     return pd.Series(track, index=s.index).reindex(states.index)

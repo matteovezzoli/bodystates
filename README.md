@@ -2,6 +2,8 @@
 
 An open tool that reads every player's body from SkillCorner pose, and what it says about defenders who delay (A-League 2024/25, two matches).
 
+![tests](https://github.com/matteovezzoli/bodystates/actions/workflows/tests.yml/badge.svg)
+
 [3-minute video](VIDEO_LINK) · [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) · [Reproduce](#reproduce)
 
 ## In short
@@ -53,16 +55,17 @@ The groups are compared in the same situation: distance to the carrier, his spee
 
 ## What it means
 
-Delaying does not stop the attack: it gives teammates time to arrive. It makes sense when help can come, and it may leave some space between the lines. For analysts, the choice is invisible to tracking: it needs the body.
+Delaying does not stop the attack: it gives teammates time to arrive. It makes sense when help can come, and it may leave some space between the lines. For analysts, tracking alone often misses this choice: it needs the body.
 
 ## Use it
 
 The tool is a Python package that works on any SkillCorner match with pose; the [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) shows every player's body states and the duels of the study.
 
 ```python
+# pip install git+https://github.com/matteovezzoli/bodystates
 import bodystates as bs
 
-bs.prepare(1925299)            # once per match
+bs.download(1925299)           # once per match
 s = bs.body_states(1925299)    # move, chest, head
 gaze = bs.gaze_profile(s)      # gaze in three numbers
 ```

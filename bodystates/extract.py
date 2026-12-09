@@ -146,7 +146,7 @@ def prepare(match_id: int, refresh: bool = False, verbose: bool = True) -> Path:
         return out
     archive = paths.pose_archive(match_id)
     if not archive.exists():
-        raise FileNotFoundError(f"{archive} not found: download the Body Pose archive first (scripts/get_data.py)")
+        raise FileNotFoundError(f"{archive} not found: download it first (bodystates.download or scripts/get_data.py)")
     if verbose:
         print(f"{match_id}: reading {archive} ...", flush=True)
     t0 = time.time()
