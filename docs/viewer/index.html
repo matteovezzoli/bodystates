@@ -57,6 +57,7 @@ button:hover { border-color:var(--muted); } button.on { background:var(--fg); co
 .banner { position:absolute; left:10px; top:10px; max-width:70%; background:rgba(27,27,25,.84); color:#fff; padding:5px 10px; border-radius:8px; font-size:13.5px; display:none; }
 #stages.pair .banner { top:44px; }
 .loading { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:15px; color:var(--muted); background:rgba(244,243,238,.7); }
+.nogl { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 26px; font-size:16px; line-height:1.7; }
 .err { display:none; position:absolute; left:10px; top:44px; max-width:80%; background:var(--red); color:#fff; padding:6px 10px; border-radius:8px; font-size:13px; z-index:9; }
 .tag { font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; white-space:pre; text-align:center; color:#fff; transform:translateY(-6px); box-shadow:0 1px 3px rgba(0,0,0,.25); }
 .tag.def { background:var(--accent); } .tag.car { background:var(--blue); } .tag.mate { background:var(--yellow); color:#1b1b19; }
@@ -576,6 +577,15 @@ function drawDial(cv, deg) {
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6)); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2 * Math.PI); ctx.fillStyle = '#1b1b19'; ctx.fill();
   }
+}
+
+// without WebGL (3D graphics turned off in the browser) nothing can be drawn: say so, instead of an empty box
+function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+if (!hasWebGL()) {
+  stagesBox.innerHTML = `<div class="nogl"><b>This viewer needs 3D graphics (WebGL), and they are turned off in this browser.</b><br>
+    In Chrome: Settings → System → turn on “Use graphics acceleration when available”, then Relaunch.<br>
+    Or open this page in Firefox or Safari.</div>`;
+  throw new Error('WebGL not available');
 }
 
 const stageA = new Stage('stageA'), stageB = new Stage('stageB');
