@@ -1,6 +1,6 @@
 # Delaying doesn't save metres. It brings help.
 
-An open tool that reads every player's body from SkillCorner pose, and what it says about defenders who delay (A-League 2024/25, two matches).
+Defenders are taught to delay. To test what it gets them, I built an open tool that reads every player's body from SkillCorner pose (A-League 2024/25, two matches).
 
 ![tests](https://github.com/matteovezzoli/bodystates/actions/workflows/tests.yml/badge.svg)
 
@@ -38,7 +38,7 @@ The first defender is the closest defender goal-side of the carrier, within 15 m
 
 Over the next 3 seconds I measured the metres gained by the attack with the ball under control (the main outcome, fixed in the plan before looking at results), whether a teammate steps in on the carrier (a SkillCorner engagement starting after the duel starts), when the carrier lets the ball go, and passes that break a line.
 
-The groups are compared in the same situation: distance to the carrier, his speed and distance from goal, teammates behind the ball (all 1 second before), his acceleration just before, and the match. Intervals resample possessions; a joint band covers the six instants from 0.5 to 3 s. Everything was repeated over 1,215 combinations of thresholds, against shuffled groups (placebo) and match by match. The outcomes beyond metres were added after the first result, as the plan states.
+The groups are compared in the same situation: distance to the carrier, his speed and distance from goal, teammates behind the ball (all 1 second before), his acceleration just before, and the match. Intervals resample possessions. Everything was repeated over 1,215 combinations of thresholds, against shuffled groups (placebo) and match by match. The outcomes beyond metres were added after the first result, as the plan states.
 
 ## What I found
 
@@ -51,15 +51,14 @@ The groups are compared in the same situation: distance to the carrier, his spee
 - **From further away.** The extra help comes mostly from teammates other than the nearest one (at the limit).
 - **The carrier releases the ball sooner.** At 3 s he still has the ball in 19% of duels against 28% (at the limit).
 - **A possible cost.** Passes that break a line rise by about 5 points, from about 5% to 10%: a signal, not a proven effect.
-- Until the end of the attack (10 s), no evidence of more or less danger.
 
 ## What it means
 
-Delaying does not stop the attack: it gives teammates time to arrive. It makes sense when help can come, and it may leave some space between the lines. For analysts, tracking alone often misses this choice: it needs the body.
+For coaches, delaying does not stop the attack: the first defender buys time, and his teammates have to use it. It may leave some space between the lines. For analysts, tracking alone often misses this choice: it needs the body.
 
 ## Use it
 
-The tool is a Python package that works on any SkillCorner match with pose; the [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) shows every player's body states and the duels of the study.
+The tool is a Python package that works on any SkillCorner match with pose; the [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) shows every player's body states and the duels of the study. An analyst can run it on their own matches: how their defenders retreat, or new questions like scanning or pressing.
 
 ```python
 # pip install git+https://github.com/matteovezzoli/bodystates
