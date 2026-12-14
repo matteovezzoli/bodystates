@@ -4,7 +4,7 @@ Defenders are taught to delay. To test what it gets them, I built an open tool t
 
 ![tests](https://github.com/matteovezzoli/bodystates/actions/workflows/tests.yml/badge.svg)
 
-[3-minute video](VIDEO_LINK) · [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) · [Reproduce](#reproduce)
+[3-minute video](https://youtu.be/S29N26VXq1Q) · [3D viewer](https://matteovezzoli.github.io/bodystates/viewer/) · [Reproduce](#reproduce)
 
 ## In short
 
