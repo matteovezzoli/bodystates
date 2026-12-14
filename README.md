@@ -80,7 +80,7 @@ One script sets up the exact environment, downloads the data, runs tests and not
 ```bash
 git clone https://github.com/matteovezzoli/bodystates.git
 cd bodystates
-bash scripts/reproduce.sh      # Python 3.9+, internet; Chrome for figure 1
+bash scripts/reproduce.sh      # Python 3.9+, internet; Chromium/Chrome for figure 1
 ```
 
 Notebooks are stored with their outputs: start from `notebooks/08_summary.ipynb`. Setup step by step and code structure: [docs/REPOSITORY.md](docs/REPOSITORY.md).

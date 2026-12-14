@@ -102,3 +102,22 @@ o = outcomes.controlled_gain(1925299, e, 3.0)        # metres gained by the atta
 ```
 Conventions: angles in degrees, 0 = towards +x, counter-clockwise positive; `pose_frame = 2.5 × tracking_frame`;
 SkillCorner events have normalised coordinates (attack towards +x), pose and tracking do not (`match.attack_sign`).
+
+## Third-party software
+
+All the code in this repository was written for the Analytics Cup. It relies on these open-source libraries,
+installed from `requirements.txt` (exact versions there):
+
+| Library | Used for | Licence |
+|---|---|---|
+| numpy | arrays, statistics | BSD-3-Clause |
+| pandas | tables | BSD-3-Clause |
+| pyarrow | parquet files | Apache-2.0 |
+| matplotlib | figures | Matplotlib licence (PSF-based) |
+| nbformat, nbclient, ipykernel | building and running the notebooks | BSD-3-Clause |
+| jinja2 | formatted tables in the notebooks | BSD-3-Clause |
+| pytest | tests | MIT |
+| three.js 0.160 | the 3D viewer, loaded from jsDelivr | MIT |
+
+Figure 1 takes its 3D images with a Chromium-based browser in headless mode (Chromium is open source; Chrome, Edge
+or Brave also work). Data: SkillCorner Open Data and Body Pose (MIT), not included in the repository.
